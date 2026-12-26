@@ -15,6 +15,13 @@ export const MAX_POKEMON = 1025;
 
 export const REGIONS = ['alola', 'galar', 'hisui', 'paldea'];
 
+// Geração em que cada forma estreou; decide em qual galeria ela aparece.
+export const formGenerations = {
+    alola: 7, midnight: 7, dusk: 7, 'own-tempo': 7,
+    galar: 8, 'galar-zen': 8, hisui: 8, 'white-striped': 8,
+    paldea: 9, 'paldea-combat': 9, 'paldea-blaze': 9, 'paldea-aqua': 9
+};
+
 // Último Pokémon com arquivo próprio em data/ (Meltan e Melmetal vêm da PokéAPI).
 export const MAX_LOCAL_POKEMON = 807;
 

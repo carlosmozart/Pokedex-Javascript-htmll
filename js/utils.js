@@ -1,5 +1,5 @@
 import { generationsConfig, MAX_POKEMON, REGIONS, typeDefenses } from './config.js';
-import { t, tForm, translatedItem } from './i18n.js';
+import { formNames, t, tForm, translatedItem } from './i18n.js';
 
 /* ---------- Nomes e busca ---------- */
 
@@ -60,6 +60,38 @@ export const resolveQuery = (list, text) => {
     }
     const exact = list.find(p => p.name === query);
     return (exact || findPokemon(list, query, 1)[0])?.id ?? null;
+};
+
+const regionAdjectives = { alola: 'alolan', galar: 'galarian', hisui: 'hisuian', paldea: 'paldean' };
+const ignoredWords = new Set(['de', 'da', 'do', 'of', 'form', 'forma']);
+
+// Palavras que encontram uma forma: o nome do Pokémon e o da forma nas três línguas.
+const formWords = ({ name, form }) => normalizeQuery([
+    formatPokemonName(name), form, regionAdjectives[form.split('-')[0]] || '',
+    ...Object.values(formNames).map(names => names[form])
+].join(' ')).split('-');
+
+// "meowth galar", "galarian meowth" e "Meowth de Galar" acham a mesma forma:
+// cada palavra digitada precisa ser o começo de alguma palavra da forma.
+export const findForms = (forms, text) => {
+    const query = normalizeQuery(text);
+    if (/^\d+$/.test(query)) return forms.filter(({ id }) => id === Number(query));
+    const typed = query.split('-').filter(word => word && !ignoredWords.has(word));
+    if (!typed.length) return [];
+    return forms.filter(entry => {
+        const words = formWords(entry);
+        return typed.every(part => words.some(word => word.startsWith(part)));
+    });
+};
+
+// Sugestões da busca: primeiro os Pokémon, depois as formas.
+export const searchAll = (list, forms, text, max = 10) =>
+    [...findPokemon(list, text, max), ...findForms(forms, text)].slice(0, max);
+
+// Resultado de quem aperta Enter sem escolher uma sugestão.
+export const resolveSearch = (list, forms, text) => {
+    const id = resolveQuery(list, text);
+    return id ? { id } : findForms(forms, text)[0] || null;
 };
 
 export const generationOf = (id) => Number(

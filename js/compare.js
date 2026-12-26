@@ -1,4 +1,4 @@
-import { fetchPokemonData } from './api.js';
+import { fetchPokemonForm } from './api.js';
 import { MAX_POKEMON } from './config.js';
 import { t, typeName } from './i18n.js';
 import { setupSearch } from './search.js';
@@ -6,7 +6,7 @@ import { state } from './state.js';
 import { dom, escapeHtml, matchupsHtml, STAT_MAX } from './ui.js';
 import { compareStats, displayName, formatNumber, getSpriteCandidates, setSprite } from './utils.js';
 
-let rivalId = null; // Fica lembrado para comparar o mesmo rival com outros Pokémon
+let rival = null; // { id, form }. Fica lembrado para comparar o mesmo rival com outros Pokémon
 let requestId = 0;
 
 const typesOf = (pokemon) => pokemon.types.map(entry => entry.type.name);
@@ -63,28 +63,29 @@ const statsHtml = (left, right) => {
 const renderComparison = async () => {
     const current = state.currentPokemonData;
     const thisRequest = ++requestId;
-    if (!rivalId) {
+    if (!rival) {
         showMessage(t('comparePrompt', { name: displayName(current) }));
         return;
     }
-    // Uma forma regional pode ser comparada com a forma comum do mesmo Pokémon.
-    if (rivalId === current.id && !current.form) {
+    // Duas formas do mesmo Pokémon podem ser comparadas entre si.
+    if (rival.id === current.id && rival.form === (current.form || null)) {
         showMessage(t('compareSame', { name: displayName(current) }));
         return;
     }
 
     dom.compareBody.innerHTML = '<div class="spinner"></div>';
-    const rival = await fetchPokemonData(rivalId);
+    const { id, form } = rival;
+    const rivalData = await fetchPokemonForm(id, form);
     if (thisRequest !== requestId) return;
-    if (!rival) {
-        showMessage(t('pokemonError', { number: formatNumber(rivalId) }));
+    if (!rivalData) {
+        showMessage(t('pokemonError', { number: formatNumber(id) }));
         return;
     }
 
-    const pair = [current, rival];
+    const pair = [current, rivalData];
     dom.compareBody.innerHTML = `
         <div class="compare-columns">${pair.map(headHtml).join('')}</div>
-        ${statsHtml(current, rival)}
+        ${statsHtml(current, rivalData)}
         <div class="compare-columns">
             ${pair.map(pokemon => `
                 <div class="matchups-container" role="group" aria-label="${escapeHtml(displayName(pokemon))}">
@@ -100,8 +101,8 @@ const renderComparison = async () => {
 export const setupCompare = () => {
     setupSearch({
         form: dom.compareForm,
-        onChoose: (id) => {
-            rivalId = id;
+        onChoose: (id, form) => {
+            rival = { id, form };
             renderComparison();
         },
         // Os avisos aparecem dentro da janela, porque ela cobre o resto da página.

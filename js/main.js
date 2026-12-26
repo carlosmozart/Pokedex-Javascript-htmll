@@ -1,11 +1,12 @@
 import { state, saveAutoCry, saveLang, saveSpriteMode, saveTheme, toggleFavorite } from './state.js';
-import { generationsConfig, MAX_POKEMON } from './config.js';
+import { formGenerations, generationsConfig, MAX_POKEMON } from './config.js';
 import { getLocale, t } from './i18n.js';
-import { namesReady, nameOf, remoteNamesReady } from './api.js';
+import { allForms, namesReady, nameOf, remoteNamesReady } from './api.js';
 import { setupCompare } from './compare.js';
 import { setupSearch } from './search.js';
 import {
-    debounce, defaultSprite, formatHash, formatNumber, formatPokemonName, normalizeQuery, parseHash, playCry, stopCry
+    debounce, defaultSprite, displayName, findForms, formatHash, formatNumber, normalizeQuery,
+    parseHash, playCry, stopCry
 } from './utils.js';
 import {
     dom, renderPokemon, showDetails, showToast, updateFavButton, updateInterfaceLanguage, updateSoundButton,
@@ -157,22 +158,23 @@ dom.tabBtns.forEach((btn, index) => {
 
 setupSearch({
     form: dom.form,
-    onChoose: renderPokemon,
+    onChoose: (id, form) => renderPokemon(id, { form }),
     onNotFound: (text) => showToast(t('notFound', { text, max: MAX_POKEMON }))
 });
 setupCompare();
 
 /* ---------- Galeria ---------- */
 
-const createGridCard = (id) => {
+const createGridCard = ({ id, name, form, spriteId }) => {
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'grid-card';
     card.dataset.id = id;
+    card.dataset.form = form || '';
 
     const number = document.createElement('span');
     number.className = 'grid-card-id';
-    number.textContent = `${formatNumber(id)}${state.favoriteList.includes(id) ? ' ❤️' : ''}`;
+    number.textContent = `${formatNumber(id)}${!form && state.favoriteList.includes(id) ? ' ❤️' : ''}`;
 
     const image = document.createElement('img');
     image.crossOrigin = 'anonymous';
@@ -181,14 +183,24 @@ const createGridCard = (id) => {
     image.height = 72;
     image.alt = '';
     image.addEventListener('error', () => { image.src = './images/miss.png'; }, { once: true });
-    image.src = defaultSprite(id);
+    image.src = defaultSprite(spriteId || id);
 
-    const name = document.createElement('span');
-    name.className = 'grid-card-name';
-    name.textContent = formatPokemonName(nameOf(id) || '???');
+    const label = document.createElement('span');
+    label.className = 'grid-card-name';
+    label.textContent = displayName({ name: name || '???', form });
 
-    card.append(number, image, name);
+    card.append(number, image, label);
     return card;
+};
+
+// Sem filtro, a galeria mostra as formas que estrearam na geração aberta. Com filtro,
+// também as dos Pokémon dela: "meowth" em Kanto acha o de Alola e o de Galar.
+const visibleForms = (filter) => {
+    const gen = state.currentGenId;
+    const { offset, limit } = generationsConfig[gen];
+    const debuted = ({ form }) => formGenerations[form] === gen;
+    if (!normalizeQuery(filter)) return allForms.filter(debuted);
+    return findForms(allForms, filter).filter(entry => debuted(entry) || (entry.id > offset && entry.id <= limit));
 };
 
 const renderGrid = () => {
@@ -198,19 +210,27 @@ const renderGrid = () => {
         ? [...state.favoriteList].sort((a, b) => a - b)
         : Array.from({ length: limit - offset }, (_, i) => offset + 1 + i);
     const query = normalizeQuery(dom.gridFilter.value);
-    const visible = ids.filter(id => (nameOf(id) || '').includes(query) || String(id) === query);
+    const visible = ids.map(id => ({ id, name: nameOf(id) }))
+        .filter(({ id, name }) => (name || '').includes(query) || String(id) === query);
+    const forms = onlyFavorites ? [] : visibleForms(dom.gridFilter.value);
 
     dom.gridTitle.textContent = onlyFavorites ? t('favorites') : `${t('gallery')} · ${region}`;
-    if (visible.length) {
-        dom.gridContainer.replaceChildren(...visible.map(createGridCard));
-    } else {
+    const content = visible.map(createGridCard);
+    if (forms.length) {
+        const heading = document.createElement('h3');
+        heading.className = 'grid-heading';
+        heading.textContent = t('forms');
+        content.push(heading, ...forms.map(createGridCard));
+    }
+    if (!content.length) {
         const empty = document.createElement('p');
         empty.className = 'empty';
         empty.textContent = onlyFavorites && !ids.length
             ? t('noFavorites')
             : t('noFilterResults');
-        dom.gridContainer.replaceChildren(empty);
+        content.push(empty);
     }
+    dom.gridContainer.replaceChildren(...content);
     dom.gridContainer.scrollTop = 0;
 };
 
@@ -232,7 +252,7 @@ dom.gridContainer.addEventListener('click', (event) => {
     const card = event.target.closest('.grid-card');
     if (!card) return;
     dom.gridModal.close();
-    renderPokemon(card.dataset.id);
+    renderPokemon(card.dataset.id, { form: card.dataset.form });
 });
 
 /* ---------- Detalhes de golpes e habilidades ---------- */

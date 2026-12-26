@@ -6,6 +6,8 @@ const API = 'https://pokeapi.co/api/v2';
 const cache = new Map();
 
 export let allPokemonNames = [];
+// Formas pesquisáveis: { id, name, form, spriteId }, em ordem de Pokédex.
+export let allForms = [];
 export const nameOf = (id) => allPokemonNames.find(p => p.id === Number(id))?.name;
 
 // Guarda a promise, então pedidos simultâneos à mesma URL viram um só.
@@ -178,9 +180,14 @@ export let remoteNamesReady = Promise.resolve();
 
 const loadAllPokemon = async () => {
     // O arquivo da geração 7 já traz todos os nomes de 1 a 807.
-    const local = await fetchJson('./data/gen7/pokedex.json');
+    const [local, forms] = await Promise.all([
+        fetchJson('./data/gen7/pokedex.json'), fetchJson('./data/shared/forms.json')
+    ]);
     const localNames = (Array.isArray(local) ? local : []).map(p => ({ id: p.id, name: p.nome.toLowerCase() }));
     allPokemonNames = localNames;
+    allForms = Object.entries(forms || {}).flatMap(([id, list]) => list.map(({ forma, id: spriteId }) => (
+        { id: Number(id), name: nameOf(id) || '', form: forma, spriteId }
+    )));
 
     // Os demais nomes chegam em segundo plano, sem atrasar a busca.
     remoteNamesReady = fetchJson(`${API}/pokemon-species?offset=${MAX_LOCAL_POKEMON}&limit=300`).then(remote => {

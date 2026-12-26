@@ -461,7 +461,8 @@ button { touch-action: manipulation; }
     overflow-y: auto;
     overscroll-behavior: contain;
 }
-.grid-container .empty { grid-column: 1 / -1; }
+.grid-container .empty, .grid-heading { grid-column: 1 / -1; }
+.grid-heading { margin-top: 8px; font-size: 1.1rem; }
 .grid-card {
     display: flex;
     flex-direction: column;

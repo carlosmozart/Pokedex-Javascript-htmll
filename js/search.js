@@ -1,5 +1,5 @@
-import { allPokemonNames, namesReady, remoteNamesReady } from './api.js';
-import { debounce, findPokemon, formatNumber, formatPokemonName, resolveQuery } from './utils.js';
+import { allForms, allPokemonNames, namesReady, remoteNamesReady } from './api.js';
+import { debounce, displayName, formatNumber, resolveSearch, searchAll } from './utils.js';
 
 // Liga um campo de busca com sugestões. Usado no topo da página e na comparação.
 export const setupSearch = ({ form, onChoose, onNotFound }) => {
@@ -16,12 +16,12 @@ export const setupSearch = ({ form, onChoose, onNotFound }) => {
         input.removeAttribute('aria-activedescendant');
     };
 
-    const choose = (id) => {
+    const choose = ({ id, form = null }) => {
         paused = true;
         close();
         input.value = '';
         input.blur(); // Fecha o teclado do celular e libera as setas para navegar
-        onChoose(id);
+        onChoose(id, form);
     };
 
     const createOption = (match, index) => {
@@ -33,14 +33,14 @@ export const setupSearch = ({ form, onChoose, onNotFound }) => {
         const number = document.createElement('span');
         number.className = 'autocomplete-number';
         number.textContent = formatNumber(match.id);
-        option.append(number, formatPokemonName(match.name));
-        option.addEventListener('click', () => choose(match.id));
+        option.append(number, displayName(match));
+        option.addEventListener('click', () => choose(match));
         return option;
     };
 
     const update = debounce(() => {
         if (paused) return;
-        const matches = findPokemon(allPokemonNames, input.value);
+        const matches = searchAll(allPokemonNames, allForms, input.value);
         close();
         if (!matches.length) return;
         list.append(...matches.map(createOption));
@@ -85,13 +85,13 @@ export const setupSearch = ({ form, onChoose, onNotFound }) => {
         const text = input.value.trim();
         if (!text) return;
         await namesReady;
-        let id = resolveQuery(allPokemonNames, text);
-        if (!id && !/^#?\d+$/.test(text)) {
+        let found = resolveSearch(allPokemonNames, allForms, text);
+        if (!found && !/^#?\d+$/.test(text)) {
             await remoteNamesReady;
-            id = resolveQuery(allPokemonNames, text);
+            found = resolveSearch(allPokemonNames, allForms, text);
         }
-        if (id) {
-            choose(id);
+        if (found) {
+            choose(found);
         } else {
             paused = true;
             close();

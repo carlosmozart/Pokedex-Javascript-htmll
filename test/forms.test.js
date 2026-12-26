@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { applyForm, displayName, formatHash, parseHash } from '../js/utils.js';
-import { typeDefenses } from '../js/config.js';
+import { applyForm, displayName, findForms, formatHash, parseHash, resolveSearch, searchAll } from '../js/utils.js';
+import { formGenerations, typeDefenses } from '../js/config.js';
 import { formNames } from '../js/i18n.js';
 
 const data = new URL('../data/', import.meta.url);
@@ -46,6 +46,7 @@ test('a base de formas está completa e combina com as evoluções', () => {
     for (const form of list) {
       const label = `#${id} ${form.forma}`;
       assert.ok(formNames.pt[form.forma], label);
+      assert.ok(formGenerations[form.forma], label);
       assert.ok(form.id > 10000 && form.altura > 0 && form.peso > 0, label);
       assert.ok(form.tipos.length && form.tipos.every(type => typeDefenses[type]), label);
       assert.ok(form.stats.length === 6 && form.stats.every(value => value > 0), label);
@@ -57,4 +58,36 @@ test('a base de formas está completa e combina com as evoluções', () => {
     .flatMap(l => [[l.de, l.deForma], [l.para, l.paraForma]])
     .filter(([id, form]) => form && form !== 'midday' && !forms[id]?.some(f => f.forma === form));
   assert.deepEqual(missing, []);
+});
+
+const names = load('gen7/pokedex.json').map(({ id, nome }) => ({ id, name: nome.toLowerCase() }));
+const entries = Object.entries(forms).flatMap(([id, list]) => list.map(f => (
+  { id: Number(id), name: names.find(p => p.id === Number(id)).name, form: f.forma, spriteId: f.id }
+)));
+
+test('a busca acha as formas em qualquer ordem e idioma', () => {
+  const found = text => {
+    const result = resolveSearch(names, entries, text);
+    return result && formatHash(result);
+  };
+  ['Meowth de Galar', 'meowth galar', 'galarian meowth', 'meowth-galar', 'MEOWTH GAL'].forEach(text =>
+    assert.equal(found(text), '#52-galar', text));
+  assert.equal(found('mr. mime galar'), '#122-galar');
+  assert.equal(found('lycanroc noturno'), '#745-midnight');
+  assert.equal(found('lycanroc midnight'), '#745-midnight');
+  assert.equal(found('tauros água'), '#128-paldea-aqua');
+  assert.equal(found('darmanitan galar zen'), '#555-galar-zen');
+  // Sem a forma no texto, continua abrindo o Pokémon comum.
+  assert.equal(found('meowth'), '#52');
+  assert.equal(found('52'), '#52');
+  assert.equal(found('meowth hisui'), null);
+});
+
+test('as sugestões trazem o comum antes das formas', () => {
+  const list = text => searchAll(names, entries, text).map(formatHash);
+  assert.deepEqual(list('meowth'), ['#52', '#52-alola', '#52-galar']);
+  assert.equal(list('galar').length, 10);
+  assert.ok(list('galar').every(hash => hash.includes('galar')));
+  assert.deepEqual(findForms(entries, ' '), []);
+  assert.deepEqual(findForms(entries, 'de'), []);
 });
