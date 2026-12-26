@@ -17,6 +17,7 @@ const APP_SHELL = [
     './images/miss.png',
     './favicons/favicon-16x16.png',
     './data/shared/form-evolutions.json',
+    './data/shared/forms.json',
     './data/gen7/pokedex.json',
     './data/gen7/i18n/pt.json',
     './data/gen7/pokemon/1.json'

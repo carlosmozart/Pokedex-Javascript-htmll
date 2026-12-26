@@ -1,4 +1,5 @@
 import { state } from './state.js';
+import { applyForm } from './utils.js';
 import { generationsConfig, MAX_LOCAL_POKEMON } from './config.js';
 
 const API = 'https://pokeapi.co/api/v2';
@@ -92,6 +93,19 @@ export const fetchPokemonData = async (id) => {
     const data = await fetchJson(`${API}/pokemon/${id}`);
     if (!data) return null;
     return { ...data, name: data.species?.name || data.name, movesByVersion: adaptApiMoves(data.moves) };
+};
+
+// Formas com dados próprios de um Pokémon (lista vazia quando não há nenhuma).
+export const fetchForms = async (id) => (await fetchJson('./data/shared/forms.json'))?.[id] || [];
+
+// Pokémon com a forma aplicada. Uma forma desconhecida abre o Pokémon comum.
+export const fetchPokemonForm = async (id, formName) => {
+    const [base, forms] = await Promise.all([fetchPokemonData(id), fetchForms(id)]);
+    if (!base) return null;
+    const form = forms.find(({ forma }) => forma === formName);
+    if (!form) return { ...base, forms };
+    const gen7 = await fetchJson(`./data/gen7/pokemon/${id}.json`);
+    return { ...applyForm(base, form, gen7?.locais), forms };
 };
 
 export const fetchPokemonText = async (id) => {

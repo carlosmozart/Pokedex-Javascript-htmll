@@ -100,6 +100,13 @@ export const messages = {
         evoUseMove: 'Usar {move} {count} vezes',
         evoAgileMove: 'Usar {move} {count} vezes no estilo ágil',
         evoStrongMove: 'Usar {move} {count} vezes no estilo forte',
+        forms: 'Formas',
+        common: 'Comum',
+        regionalName: '{name} de {form}',
+        formName: '{name} {form}',
+        commonDescription: 'Descrição da forma comum: {text}',
+        noFormLocations: 'Sem local de captura registrado para esta forma. A base cobre os jogos das gerações 3 a 7.',
+        formLocationsHint: 'Jogos da geração VII, maior chance primeiro.',
         female: 'fêmea',
         male: 'macho',
         atkGreater: 'Ataque > Defesa',
@@ -235,6 +242,13 @@ export const messages = {
         evoUseMove: 'Usar {move} {count} veces',
         evoAgileMove: 'Usar {move} {count} veces con estilo rápido',
         evoStrongMove: 'Usar {move} {count} veces con estilo fuerte',
+        forms: 'Formas',
+        common: 'Común',
+        regionalName: '{name} de {form}',
+        formName: '{name} {form}',
+        commonDescription: 'Descripción de la forma común: {text}',
+        noFormLocations: 'Sin lugar de captura registrado para esta forma. La base cubre los juegos de las generaciones 3 a 7.',
+        formLocationsHint: 'Juegos de la generación VII, mayor probabilidad primero.',
         female: 'hembra',
         male: 'macho',
         atkGreater: 'Ataque > Defensa',
@@ -370,6 +384,13 @@ export const messages = {
         evoUseMove: 'Use {move} {count} times',
         evoAgileMove: 'Use {move} {count} times in agile style',
         evoStrongMove: 'Use {move} {count} times in strong style',
+        forms: 'Forms',
+        common: 'Regular',
+        regionalName: '{name} · {form}',
+        formName: '{name} · {form}',
+        commonDescription: 'Description of the regular form: {text}',
+        noFormLocations: 'No capture location recorded for this form. The data covers games from generations 3 to 7.',
+        formLocationsHint: 'Generation VII games, best odds first.',
         female: 'female',
         male: 'male',
         atkGreater: 'Attack > Defense',
@@ -645,14 +666,20 @@ export const methodNames = {
 export const formNames = {
     pt: {
         alola: 'Alola', galar: 'Galar', hisui: 'Hisui', paldea: 'Paldea', 'white-striped': 'Listras Brancas',
+        'paldea-combat': 'Paldea · Combate', 'paldea-blaze': 'Paldea · Chamas',
+        'paldea-aqua': 'Paldea · Água', 'galar-zen': 'Galar · Zen',
         midday: 'Diurno', midnight: 'Noturno', dusk: 'Crepúsculo', 'own-tempo': 'Own Tempo'
     },
     es: {
         alola: 'Alola', galar: 'Galar', hisui: 'Hisui', paldea: 'Paldea', 'white-striped': 'Raya Blanca',
+        'paldea-combat': 'Paldea · Combatiente', 'paldea-blaze': 'Paldea · Ardiente',
+        'paldea-aqua': 'Paldea · Acuática', 'galar-zen': 'Galar · Zen',
         midday: 'Diurna', midnight: 'Nocturna', dusk: 'Crepuscular', 'own-tempo': 'Own Tempo'
     },
     en: {
         alola: 'Alola', galar: 'Galar', hisui: 'Hisui', paldea: 'Paldea', 'white-striped': 'White-Striped',
+        'paldea-combat': 'Paldea · Combat', 'paldea-blaze': 'Paldea · Blaze',
+        'paldea-aqua': 'Paldea · Aqua', 'galar-zen': 'Galar · Zen',
         midday: 'Midday', midnight: 'Midnight', dusk: 'Dusk', 'own-tempo': 'Own Tempo'
     }
 };

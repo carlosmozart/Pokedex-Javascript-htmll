@@ -495,6 +495,24 @@ button { touch-action: manipulation; }
 .detail-tags { display: flex; align-items: center; gap: 12px; }
 .detail-class { font-weight: 700; color: var(--text-muted); }
 
+/* ---------- Formas ---------- */
+
+.form-picker { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.form-picker[hidden] { display: none; }
+.form-button {
+    min-height: 40px;
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--surface-soft);
+    color: var(--text-color);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.form-button[aria-pressed="true"] { background: var(--text-color); color: var(--surface-solid); }
+
 /* ---------- Comparação ---------- */
 
 #btn-compare { align-self: center; }

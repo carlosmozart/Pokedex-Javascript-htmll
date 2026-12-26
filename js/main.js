@@ -5,7 +5,7 @@ import { namesReady, nameOf, remoteNamesReady } from './api.js';
 import { setupCompare } from './compare.js';
 import { setupSearch } from './search.js';
 import {
-    debounce, defaultSprite, formatNumber, formatPokemonName, normalizeQuery, playCry, stopCry
+    debounce, defaultSprite, formatHash, formatNumber, formatPokemonName, normalizeQuery, parseHash, playCry, stopCry
 } from './utils.js';
 import {
     dom, renderPokemon, showDetails, showToast, updateFavButton, updateInterfaceLanguage, updateSoundButton,
@@ -17,11 +17,14 @@ import {
 dom.langSelect.value = state.currentLang;
 dom.spriteSelect.value = state.spriteMode;
 
+// Forma aberta na tela; antes do primeiro Pokémon carregar, vale a do endereço.
+const getCurrentForm = () => (state.currentPokemonData || parseHash(location.hash))?.form;
+
 dom.langSelect.addEventListener('change', () => {
     saveLang(dom.langSelect.value);
     window.speechSynthesis?.cancel();
     updateInterfaceLanguage();
-    renderPokemon(state.searchPokemon);
+    renderPokemon(state.searchPokemon, { form: getCurrentForm() });
 });
 
 dom.spriteSelect.addEventListener('change', () => {
@@ -113,7 +116,12 @@ dom.btnRandom.addEventListener('click', () => {
 
 document.querySelector('.evolution-container').addEventListener('click', (event) => {
     const item = event.target.closest('.evo-item');
-    if (item) renderPokemon(item.dataset.id);
+    if (item) renderPokemon(item.dataset.id, { form: item.dataset.form });
+});
+
+dom.formPicker.addEventListener('click', (event) => {
+    const button = event.target.closest('.form-button');
+    if (button) renderPokemon(state.searchPokemon, { form: button.dataset.form });
 });
 
 /* ---------- Abas ---------- */
@@ -276,20 +284,19 @@ dom.card.addEventListener('touchend', (event) => {
 
 /* ---------- Inicialização ---------- */
 
-const idFromHash = () => {
-    const id = Number(location.hash.slice(1));
-    return Number.isInteger(id) && id >= 1 && id <= MAX_POKEMON ? id : null;
-};
-
 window.addEventListener('hashchange', () => {
-    const id = idFromHash();
-    if (id && id !== state.searchPokemon) renderPokemon(id);
+    const target = parseHash(location.hash);
+    const current = state.currentPokemonData;
+    if (target && (!current || formatHash(target) !== formatHash(current))) {
+        renderPokemon(target.id, { form: target.form });
+    }
 });
 
 updateInterfaceLanguage();
 // O navegador bloqueia áudio antes do primeiro clique, então a abertura é silenciosa.
-state.searchPokemon = idFromHash() || state.searchPokemon;
-renderPokemon(state.searchPokemon, { sound: false });
+const initial = parseHash(location.hash);
+state.searchPokemon = initial?.id || state.searchPokemon;
+renderPokemon(state.searchPokemon, { sound: false, form: initial?.form });
 
 // Inclinação 3D: só com mouse, em telas maiores e sem redução de movimento.
 const tiltQuery = window.matchMedia(

@@ -13,6 +13,8 @@ export const generationsConfig = {
 
 export const MAX_POKEMON = 1025;
 
+export const REGIONS = ['alola', 'galar', 'hisui', 'paldea'];
+
 // Último Pokémon com arquivo próprio em data/ (Meltan e Melmetal vêm da PokéAPI).
 export const MAX_LOCAL_POKEMON = 807;
 

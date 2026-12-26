@@ -4,7 +4,7 @@ import { t, typeName } from './i18n.js';
 import { setupSearch } from './search.js';
 import { state } from './state.js';
 import { dom, escapeHtml, matchupsHtml, STAT_MAX } from './ui.js';
-import { compareStats, formatNumber, formatPokemonName, getSpriteCandidates, setSprite } from './utils.js';
+import { compareStats, displayName, formatNumber, getSpriteCandidates, setSprite } from './utils.js';
 
 let rivalId = null; // Fica lembrado para comparar o mesmo rival com outros Pokémon
 let requestId = 0;
@@ -19,7 +19,7 @@ const headHtml = (pokemon) => `
     <div class="compare-head">
         <img class="compare-image" alt="" crossorigin="anonymous">
         <span class="pokemon-number">${formatNumber(pokemon.id)}</span>
-        <h3>${escapeHtml(formatPokemonName(pokemon.name))}</h3>
+        <h3>${escapeHtml(displayName(pokemon))}</h3>
         <div class="compare-types">
             ${typesOf(pokemon).map(type =>
                 `<span class="pokemon-type-badge badge-${escapeHtml(type)}">${escapeHtml(typeName(type))}</span>`).join('')}
@@ -41,8 +41,8 @@ const statsHtml = (left, right) => {
             <caption class="section-title">${t('statsLabel')}</caption>
             <thead class="visually-hidden"><tr>
                 <th scope="col">${t('tabStats')}</th>
-                <th scope="col">${escapeHtml(formatPokemonName(left.name))}</th>
-                <th scope="col">${escapeHtml(formatPokemonName(right.name))}</th>
+                <th scope="col">${escapeHtml(displayName(left))}</th>
+                <th scope="col">${escapeHtml(displayName(right))}</th>
             </tr></thead>
             <tbody>
                 ${rows.map(row => `
@@ -64,11 +64,12 @@ const renderComparison = async () => {
     const current = state.currentPokemonData;
     const thisRequest = ++requestId;
     if (!rivalId) {
-        showMessage(t('comparePrompt', { name: formatPokemonName(current.name) }));
+        showMessage(t('comparePrompt', { name: displayName(current) }));
         return;
     }
-    if (rivalId === current.id) {
-        showMessage(t('compareSame', { name: formatPokemonName(current.name) }));
+    // Uma forma regional pode ser comparada com a forma comum do mesmo Pokémon.
+    if (rivalId === current.id && !current.form) {
+        showMessage(t('compareSame', { name: displayName(current) }));
         return;
     }
 
@@ -86,13 +87,13 @@ const renderComparison = async () => {
         ${statsHtml(current, rival)}
         <div class="compare-columns">
             ${pair.map(pokemon => `
-                <div class="matchups-container" role="group" aria-label="${escapeHtml(formatPokemonName(pokemon.name))}">
+                <div class="matchups-container" role="group" aria-label="${escapeHtml(displayName(pokemon))}">
                     ${matchupsHtml(typesOf(pokemon))}
                 </div>`).join('')}
         </div>`;
     dom.compareBody.querySelectorAll('.compare-image').forEach((image, index) => {
         image.classList.toggle('is-3d', state.spriteMode === '3d');
-        setSprite(image, getSpriteCandidates(pair[index].id, { mode: state.spriteMode, gen: state.currentGenId }));
+        setSprite(image, getSpriteCandidates(pair[index].spriteId || pair[index].id, { mode: state.spriteMode, gen: state.currentGenId }));
     });
 };
 

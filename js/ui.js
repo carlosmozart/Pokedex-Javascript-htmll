@@ -3,11 +3,11 @@ import { generationsConfig } from './config.js';
 import { getLocale, t, tForm, translatePage, typeName } from './i18n.js';
 import { formatGame, groupLocations } from './locations.js';
 import {
-    defaultSprite, formatNumber, formatPokemonName, generationOf, getSpriteCandidates,
+    defaultSprite, displayName, formatHash, formatNumber, formatPokemonName, generationOf, getSpriteCandidates,
     formEvolutionGroups, getTypeMultipliers, humanize, localEvolutionLinks, parseEvolutionLinks, playCry, setSprite, stopCry
 } from './utils.js';
 import {
-    fetchDetails, fetchJson, fetchPokemonData, fetchPokemonText, LATEST_VERSION, nameOf, namesReady
+    fetchDetails, fetchJson, fetchPokemonForm, fetchPokemonText, LATEST_VERSION, nameOf, namesReady
 } from './api.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -19,6 +19,7 @@ export const dom = {
     pokemonImage: $('.pokemon-image'),
     badge1: $('.badge1'),
     badge2: $('.badge2'),
+    formPicker: $('.form-picker'),
     pokemonDesc: $('.pokemon-description'),
     pokemonCategory: $('.pokemon-category'),
     pokemonHeight: $('.pokemon-height'),
@@ -128,10 +129,10 @@ export const updateNavButtons = () => {
 export const updateSprite = () => {
     const data = state.currentPokemonData;
     if (!data) return;
-    dom.pokemonImage.alt = `${formatPokemonName(data.name)}${state.isShiny ? ' shiny' : ''}`;
+    dom.pokemonImage.alt = `${displayName(data)}${state.isShiny ? ' shiny' : ''}`;
     dom.pokemonImage.classList.toggle('is-3d', state.spriteMode === '3d');
     dom.btnShiny.setAttribute('aria-pressed', String(state.isShiny));
-    setSprite(dom.pokemonImage, getSpriteCandidates(data.id, {
+    setSprite(dom.pokemonImage, getSpriteCandidates(data.spriteId || data.id, {
         shiny: state.isShiny, mode: state.spriteMode, gen: state.currentGenId
     }));
 };
@@ -209,7 +210,7 @@ export const matchupsHtml = (types) => {
 };
 
 const evolutionButton = (id, name, form, sprite) => `
-    <button type="button" class="evo-item" data-id="${id}">
+    <button type="button" class="evo-item" data-id="${id}" data-form="${form || ''}">
         <img src="${defaultSprite(sprite || id)}" alt="" class="evo-img" width="72" height="72" loading="lazy" crossorigin="anonymous">
         <span class="evo-name">${escapeHtml(formatPokemonName(name || nameOf(id) || `pokémon ${id}`))}</span>
         ${form ? `<span class="evo-form">${escapeHtml(tForm(form))}</span>` : ''}
@@ -311,11 +312,13 @@ const renderPlaces = (places) => `
             </li>`).join('')}
     </ul>`;
 
-const renderLocations = ({ locations, gen }) => {
+const renderLocations = ({ locations, gen, form }) => {
     const container = dom.locationsContainer;
     const groups = groupLocations(locations);
     if (!groups.length) {
-        container.innerHTML = `<p class="empty">${locations ? t('noLocations', { gen: roman[gen] }) : t('locationsUnavailable')}</p>`;
+        const message = form ? t('noFormLocations')
+            : locations ? t('noLocations', { gen: roman[gen] }) : t('locationsUnavailable');
+        container.innerHTML = `<p class="empty">${message}</p>`;
         return;
     }
 
@@ -330,7 +333,7 @@ const renderLocations = ({ locations, gen }) => {
                     </option>`).join('')}
             </select>
         </label>
-        <p class="moves-version">${t('locationsHint', { gen: roman[gen] })}</p>
+        <p class="moves-version">${form ? t('formLocationsHint') : t('locationsHint', { gen: roman[gen] })}</p>
         <div class="moves-scroll" tabindex="0" role="region" aria-label="${t('tabLocations')}"></div>`;
 
     const list = container.querySelector('.moves-scroll');
@@ -389,11 +392,23 @@ const updateTypes = (types) => {
     });
 };
 
+const updateFormPicker = ({ forms, form }) => {
+    const hadFocus = dom.formPicker.contains(document.activeElement);
+    dom.formPicker.hidden = !forms.length;
+    dom.formPicker.innerHTML = forms.length ? [null, ...forms.map(({ forma }) => forma)].map(name => `
+        <button type="button" class="form-button" data-form="${name || ''}" aria-pressed="${name === (form || null)}">
+            ${escapeHtml(name ? tForm(name) : t('common'))}
+        </button>`).join('') : '';
+    if (hadFocus) dom.formPicker.querySelector('[aria-pressed="true"]')?.focus();
+};
+
 const updateInfo = (data, text) => {
-    dom.pokemonName.textContent = formatPokemonName(data.name);
+    dom.pokemonName.textContent = displayName(data);
     dom.pokemonNumber.textContent = formatNumber(data.id);
     dom.pokemonCategory.textContent = text?.genus || 'Pokémon';
-    dom.pokemonDesc.textContent = text?.description || t('noDescription');
+    // Os dados não têm descrição por forma, então o texto avisa de qual delas está falando.
+    const description = text?.description || t('noDescription');
+    dom.pokemonDesc.textContent = data.form ? t('commonDescription', { text: description }) : description;
     const measure = (value) => (value / 10).toLocaleString(getLocale(), { minimumFractionDigits: 1 });
     dom.pokemonHeight.textContent = `${measure(data.height)} m`;
     dom.pokemonWeight.textContent = `${measure(data.weight)} kg`;
@@ -404,7 +419,7 @@ const updateInfo = (data, text) => {
     document.title = `${dom.pokemonName.textContent} ${dom.pokemonNumber.textContent} · Pokédex`;
 };
 
-export const renderPokemon = async (id, { sound = true } = {}) => {
+export const renderPokemon = async (id, { sound = true, form = null } = {}) => {
     const pokemonId = Number(id);
     const requestId = ++renderRequestId;
     const previousGen = state.currentGenId;
@@ -417,7 +432,7 @@ export const renderPokemon = async (id, { sound = true } = {}) => {
     dom.card.setAttribute('aria-busy', 'true');
     window.speechSynthesis?.cancel();
 
-    const [data, text] = await Promise.all([fetchPokemonData(pokemonId), fetchPokemonText(pokemonId)]);
+    const [data, text] = await Promise.all([fetchPokemonForm(pokemonId, form), fetchPokemonText(pokemonId)]);
 
     // Ignora respostas antigas quando o usuário navega rapidamente.
     if (requestId !== renderRequestId) return;
@@ -437,15 +452,17 @@ export const renderPokemon = async (id, { sound = true } = {}) => {
         return;
     }
 
-    const isNewPokemon = state.currentPokemonData?.id !== data.id;
+    const isNewPokemon = state.currentPokemonData?.id !== data.id ||
+        state.currentPokemonData.form !== data.form;
     if (isNewPokemon) state.isShiny = false;
     state.currentPokemonData = data;
     state.searchPokemon = data.id;
-    history.replaceState(null, '', `#${data.id}`);
+    history.replaceState(null, '', formatHash(data));
 
     const types = data.types.map(t => t.type.name);
     updateInfo(data, text);
     updateTypes(types);
+    updateFormPicker(data);
     updateSprite();
     updateFavButton(data.id);
     updateNavButtons();

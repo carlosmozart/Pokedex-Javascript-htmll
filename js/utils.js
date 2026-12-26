@@ -1,5 +1,5 @@
-import { generationsConfig, MAX_POKEMON, typeDefenses } from './config.js';
-import { t, translatedItem } from './i18n.js';
+import { generationsConfig, MAX_POKEMON, REGIONS, typeDefenses } from './config.js';
+import { t, tForm, translatedItem } from './i18n.js';
 
 /* ---------- Nomes e busca ---------- */
 
@@ -82,6 +82,57 @@ export const getTypeMultipliers = (types) => {
     });
     return result;
 };
+
+/* ---------- Formas ---------- */
+
+// O endereço "#52" abre o Meowth comum e "#52-galar", a forma de Galar.
+export const parseHash = (hash) => {
+    const match = /^#(\d+)(?:-([a-z-]+))?$/.exec(hash);
+    const id = Number(match?.[1]);
+    return id >= 1 && id <= MAX_POKEMON ? { id, form: match[2] || null } : null;
+};
+
+export const formatHash = ({ id, form }) => `#${id}${form ? `-${form}` : ''}`;
+
+// Nome mostrado na página: "Meowth de Galar", "Lycanroc Noturno".
+export const displayName = ({ name, form }) => {
+    const base = formatPokemonName(name);
+    if (!form) return base;
+    const isRegional = REGIONS.some(region => form.startsWith(region));
+    return t(isRegional ? 'regionalName' : 'formName', { name: base, form: tForm(form) });
+};
+
+const keepForm = (locations, form) => {
+    const result = {};
+    for (const [game, places] of Object.entries(locations || {})) {
+        for (const [place, methods] of Object.entries(places)) {
+            const kept = Object.entries(methods).filter(([, data]) => data.forma === form);
+            if (kept.length) (result[game] ??= {})[place] = Object.fromEntries(kept);
+        }
+    }
+    return result;
+};
+
+const statNames = ['hp', 'attack', 'defense', 'special-attack', 'special-defense', 'speed'];
+
+// Troca no Pokémon comum tudo o que muda na forma (dados de data/shared/forms.json).
+export const applyForm = (base, form, gen7Locations) => ({
+    ...base,
+    form: form.forma,
+    spriteId: form.id,
+    types: form.tipos.map(name => ({ type: { name } })),
+    stats: form.stats.map((value, index) => ({ base_stat: value, stat: { name: statNames[index] } })),
+    height: form.altura,
+    weight: form.peso,
+    abilities: form.habilidades.map(([name, hidden]) => ({ is_hidden: hidden, ability: { name } })),
+    cries: { latest: `https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/${form.id}.ogg` },
+    movesByVersion: {
+        [form.versao]: Object.entries(form.golpes).flatMap(([method, moves]) => moves.map(move =>
+            (Array.isArray(move) ? { n: move[0], m: method, l: move[1] } : { n: move, m: method, l: 0 })))
+    },
+    locations: keepForm(gen7Locations, form.forma),
+    gen: 7
+});
 
 /* ---------- Comparação ---------- */
 
@@ -259,8 +310,6 @@ export const parseEvolutionLinks = (node) => {
         }, ...parseEvolutionLinks(evo)];
     });
 };
-
-const REGIONS = ['alola', 'galar', 'hisui', 'paldea'];
 
 // A base repete a mesma evolução quando ela vale para mais de uma forma.
 export const localEvolutionLinks = (evolutions) => {
