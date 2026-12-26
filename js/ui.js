@@ -1,14 +1,13 @@
 import { state } from './state.js';
 import { generationsConfig } from './config.js';
 import { getLocale, t, tForm, translatePage, typeName } from './i18n.js';
-import { formatGame, groupLocations } from './locations.js';
+import { formatGame, locationsByGeneration } from './locations.js';
 import {
     defaultSprite, displayName, formatHash, formatNumber, formatPokemonName, generationOf, getSpriteCandidates,
     formEvolutionGroups, getTypeMultipliers, humanize, localEvolutionLinks, parseEvolutionLinks, playCry, setSprite, stopCry
 } from './utils.js';
 import {
-    fetchDetails, fetchJson, fetchPokemonForm, fetchPokemonText, LATEST_VERSION, nameOf, namesReady
-} from './api.js';
+    fetchDetails, fetchJson, fetchPokemonForm, fetchPokemonText, LATEST_VERSION, nameOf, namesReady, fetchLocations } from './api.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -298,7 +297,7 @@ const renderMoves = (movesByVersion) => {
 
 // Lembra o jogo escolhido ao passar de um Pokémon para outro.
 let selectedGame = null;
-const roman = { 3: 'III', 4: 'IV', 5: 'V', 6: 'VI', 7: 'VII' };
+const roman = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
 
 const renderPlaces = (places) => `
     <ul class="place-list" role="list">
@@ -312,28 +311,33 @@ const renderPlaces = (places) => `
             </li>`).join('')}
     </ul>`;
 
-const renderLocations = ({ locations, gen, form }) => {
+const renderLocations = async (data, requestId) => {
     const container = dom.locationsContainer;
-    const groups = groupLocations(locations);
-    if (!groups.length) {
-        const message = form ? t('noFormLocations')
-            : locations ? t('noLocations', { gen: roman[gen] }) : t('locationsUnavailable');
-        container.innerHTML = `<p class="empty">${message}</p>`;
+    const generations = locationsByGeneration(await fetchLocations(data));
+    if (requestId !== renderRequestId) return;
+    if (!generations.length) {
+        container.innerHTML = `<p class="empty">${t(data.form ? 'noFormLocations' : 'noLocations')}</p>`;
         return;
     }
 
-    const current = groups.find(group => group.games.includes(selectedGame)) || groups[0];
+    // Mantém o jogo escolhido; sem ele, abre na geração selecionada no topo.
+    const groups = generations.flatMap(generation => generation.groups);
+    const current = groups.find(group => group.games.includes(selectedGame)) ||
+        generations.find(({ gen }) => gen === state.currentGenId)?.groups[0] || groups[0];
     container.innerHTML = `
         <label class="game-field">
             <span>${t('game')}</span>
             <select class="input-select" id="game-select" autocomplete="off">
-                ${groups.map(group => `
-                    <option value="${escapeHtml(group.games[0])}" ${group === current ? 'selected' : ''}>
-                        ${escapeHtml(group.games.map(formatGame).join(' / '))}
-                    </option>`).join('')}
+                ${generations.map(({ gen, groups }) => `
+                    <optgroup label="${t('generation')} ${roman[gen]}">
+                        ${groups.map(group => `
+                            <option value="${escapeHtml(group.games[0])}" ${group === current ? 'selected' : ''}>
+                                ${escapeHtml(group.games.map(formatGame).join(' / '))}
+                            </option>`).join('')}
+                    </optgroup>`).join('')}
             </select>
         </label>
-        <p class="moves-version">${form ? t('formLocationsHint') : t('locationsHint', { gen: roman[gen] })}</p>
+        <p class="moves-version">${t('locationsHint')}</p>
         <div class="moves-scroll" tabindex="0" role="region" aria-label="${t('tabLocations')}"></div>`;
 
     const list = container.querySelector('.moves-scroll');
@@ -469,7 +473,7 @@ export const renderPokemon = async (id, { sound = true, form = null } = {}) => {
     renderStats(data.stats, types[0]);
     dom.matchupsContainer.innerHTML = matchupsHtml(types);
     renderMoves(data.movesByVersion);
-    renderLocations(data);
+    renderLocations(data, requestId);
     renderEvolutions(data, text?.evolutionUrl, requestId);
 
     if (isNewPokemon) {

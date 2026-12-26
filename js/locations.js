@@ -5,12 +5,27 @@ import { humanize } from './utils.js';
    { jogo: { local: { metodo: { min, max, chance, dia, noite, clima, condicao, forma } } } } */
 
 const gameNames = {
-    firered: 'FireRed', leafgreen: 'LeafGreen', heartgold: 'HeartGold', soulsilver: 'SoulSilver'
+    firered: 'FireRed', leafgreen: 'LeafGreen', heartgold: 'HeartGold', soulsilver: 'SoulSilver',
+    'lets-go-pikachu': "Let's Go, Pikachu!", 'lets-go-eevee': "Let's Go, Eevee!",
+    'the-isle-of-armor-sword': 'Sword (Isle of Armor)', 'the-isle-of-armor-shield': 'Shield (Isle of Armor)',
+    'the-crown-tundra-sword': 'Sword (Crown Tundra)', 'the-crown-tundra-shield': 'Shield (Crown Tundra)'
+};
+
+const gamesByGeneration = {
+    1: ['red', 'blue', 'yellow'],
+    2: ['gold', 'silver', 'crystal'],
+    3: ['ruby', 'sapphire', 'emerald', 'firered', 'leafgreen'],
+    4: ['diamond', 'pearl', 'platinum', 'heartgold', 'soulsilver'],
+    5: ['black', 'white', 'black-2', 'white-2'],
+    6: ['x', 'y', 'omega-ruby', 'alpha-sapphire'],
+    7: ['sun', 'moon', 'ultra-sun', 'ultra-moon', 'lets-go-pikachu', 'lets-go-eevee'],
+    8: ['sword', 'shield', 'the-isle-of-armor-sword', 'the-isle-of-armor-shield',
+        'the-crown-tundra-sword', 'the-crown-tundra-shield']
 };
 export const formatGame = (slug) => gameNames[slug] || humanize(slug);
 
 const lowercaseWords = new Set(['of', 'the', 'and', 'to', 'towards', 'near', 'from', 'after']);
-const regionPattern = /^(kanto|johto|hoenn|sinnoh|unova|kalos) (.+)$/;
+const regionPattern = /^(kanto|johto|hoenn|sinnoh|unova|kalos|galar) (.+)$/;
 
 const titleCase = (text) => text.split(' ').map((word, index) => {
     if (/^b?\d+f$/.test(word)) return word.toUpperCase(); // Andares: 1F, B2F
@@ -59,6 +74,7 @@ export const describeEncounter = (method, data) => ({
         t('levelShort', { level: data.min === data.max ? data.min : `${data.min}–${data.max}` }),
         chanceText(data),
         conditionText(data.condicao),
+        data.porClima ? t('byWeather') : '',
         data.forma === 'alola' ? t('alolaForm') : ''
     ].filter(Boolean).join(' · ')
 });
@@ -93,3 +109,13 @@ export const groupLocations = (locationsByGame) => {
     }
     return [...groups.values()];
 };
+
+// Todos os jogos com registro, em ordem de geração: [{ gen, groups }].
+export const locationsByGeneration = (locationsByGame) => Object.entries(gamesByGeneration)
+    .map(([gen, games]) => ({
+        gen: Number(gen),
+        groups: groupLocations(Object.fromEntries(
+            games.filter(game => locationsByGame?.[game]).map(game => [game, locationsByGame[game]])
+        ))
+    }))
+    .filter(({ groups }) => groups.length);

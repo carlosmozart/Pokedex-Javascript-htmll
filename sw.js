@@ -20,6 +20,7 @@ const APP_SHELL = [
     './favicons/favicon-16x16.png',
     './data/shared/form-evolutions.json',
     './data/shared/forms.json',
+    './data/shared/locations-extra.json',
     './data/gen7/pokedex.json',
     './data/gen7/i18n/pt.json',
     './data/gen7/pokemon/1.json'
@@ -28,7 +29,7 @@ const APP_SHELL = [
 self.addEventListener('install', event => {
     event.waitUntil(
         caches.open(CACHE_NAME)
-            .then(cache => cache.addAll(APP_SHELL))
+            .then(cache => cache.addAll(APP_SHELL.map(url => new Request(url, { cache: 'no-cache' }))))
             .then(() => self.skipWaiting())
     );
 });
@@ -62,9 +63,13 @@ const cacheOfflineData = async () => {
     const pending = [...DETAIL_FILES, ...listOfflineData(await response.json())]
         .filter(url => !saved.has(new URL(url, self.location).href));
 
-    // Em lotes pequenos; se a conexão cair, a próxima visita continua daqui.
+    // Em lotes pequenos. Se a conexão cair, para na hora: insistir encheria a fila
+    // do navegador e travaria a página. A próxima visita continua daqui.
     for (let i = 0; i < pending.length; i += 20) {
-        await Promise.all(pending.slice(i, i + 20).map(url => cache.add(url).catch(() => {})));
+        await Promise.all(pending.slice(i, i + 20).map(async url => {
+            const response = await fetch(url); // Sem conexão, o erro encerra o download
+            if (response.ok) await cache.put(url, response);
+        }));
     }
 };
 
@@ -92,11 +97,17 @@ const cacheFirst = async request =>
 // O app tem uma página só, então todos os endereços dela usam a mesma entrada do cache.
 // Guardar uma cópia por endereço (./, ./index.html, ./?x=1) deixaria HTML velho
 // ser aberto offline junto com JS novo.
-const networkFirst = async request => {
+// 'no-cache' confere cada arquivo com o servidor: sem isso, o navegador podia usar
+// por até 10 minutos um JS antigo junto com os novos, e o app não iniciava.
+const networkFirst = async (request, isAppFile) => {
     const isAppPage = request.mode === 'navigate' && /\/(index\.html)?$/.test(new URL(request.url).pathname);
     const key = isAppPage ? './index.html' : request;
+    const network = (isAppFile ? fetch(request.url, { cache: 'no-cache' }) : fetch(request))
+        .then(response => save(key, response));
+    // Rede lenta demais: depois de 4 segundos, usa a cópia salva, se houver.
+    const slow = new Promise(resolve => setTimeout(resolve, 4000)).then(() => caches.match(key));
     try {
-        return save(key, await fetch(request));
+        return (await Promise.race([network, slow])) || (await network);
     } catch (error) {
         return (await caches.match(key)) || Response.error();
     }
@@ -110,5 +121,5 @@ self.addEventListener('fetch', event => {
 
     const isAppFile = url.origin === self.location.origin && !url.pathname.includes('/data/');
     const isApi = url.hostname === 'pokeapi.co';
-    event.respondWith(isAppFile || isApi ? networkFirst(request) : cacheFirst(request));
+    event.respondWith(isAppFile || isApi ? networkFirst(request, isAppFile) : cacheFirst(request));
 });

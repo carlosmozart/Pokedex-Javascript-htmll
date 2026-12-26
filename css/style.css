@@ -116,6 +116,7 @@ button { touch-action: manipulation; }
     font-size: clamp(1.7rem, 7vw, 2.5rem);
     font-weight: 800;
     color: #fff;
+    line-height: 1.2;
     text-shadow: 0 2px 5px rgba(0, 0, 0, 0.6);
 }
 .toolbar { display: grid; gap: 12px; }

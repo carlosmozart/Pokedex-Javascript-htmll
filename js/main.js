@@ -295,11 +295,16 @@ window.addEventListener('hashchange', () => {
 });
 
 updateInterfaceLanguage();
-playIntro();
+if ('intro' in document.documentElement.dataset) playIntro();
+document.querySelector('#btn-intro').addEventListener('click', playIntro);
 // O navegador bloqueia áudio antes do primeiro clique, então a abertura é silenciosa.
 const initial = parseHash(location.hash);
 state.searchPokemon = initial?.id || state.searchPokemon;
 renderPokemon(state.searchPokemon, { sound: false, form: initial?.form });
+
+// Avisa js/theme.js que o app iniciou bem.
+document.documentElement.dataset.ready = '';
+try { sessionStorage.removeItem('pokedex-recover'); } catch (error) { /* sem armazenamento */ }
 
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', async () => {

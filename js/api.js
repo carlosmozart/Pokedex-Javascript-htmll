@@ -110,6 +110,17 @@ export const fetchPokemonForm = async (id, formName) => {
     return { ...applyForm(base, form, gen7?.locais), forms };
 };
 
+// Locais em todos os jogos: gerações 3 a 7 na base de cada geração, as outras em
+// locations-extra.json. Uma forma usa só os registros dela.
+export const fetchLocations = async ({ id, form, spriteId, locations }) => {
+    const generations = form ? [] : [3, 4, 5, 6, 7].filter(gen => id <= generationsConfig[gen].limit);
+    const [extra, ...local] = await Promise.all([
+        fetchJson('./data/shared/locations-extra.json'),
+        ...generations.map(gen => fetchJson(`./data/gen${gen}/pokemon/${id}.json`))
+    ]);
+    return Object.assign({}, form ? locations : null, ...local.map(data => data?.locais), extra?.[spriteId || id]);
+};
+
 export const fetchPokemonText = async (id) => {
     const lang = state.currentLang;
     const gen = localGenerationFor(id, state.currentGenId);

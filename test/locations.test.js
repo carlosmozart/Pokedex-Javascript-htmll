@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { describeEncounter, formatPlace, groupLocations } from '../js/locations.js';
+import { describeEncounter, formatPlace, groupLocations, locationsByGeneration } from '../js/locations.js';
 import { messages, methodNames } from '../js/i18n.js';
 
 const data = new URL('../data/', import.meta.url);
@@ -62,4 +62,23 @@ test('toda a base usa métodos, climas e condições com tradução', () => {
   }
   assert.deepEqual([...missing], []);
   assert.ok(places > 5000);
+});
+
+test('os jogos das gerações 1, 2 e 8 têm locais com métodos traduzidos', () => {
+  const extra = JSON.parse(readFileSync(new URL('shared/locations-extra.json', data), 'utf8'));
+  const found = new Set();
+  for (const [id, locations] of Object.entries(extra)) {
+    const generations = locationsByGeneration(locations);
+    const listed = generations.flatMap(({ groups }) => groups.flatMap(group => group.games));
+    // Nenhum jogo do arquivo pode ficar fora da lista da aba.
+    assert.deepEqual(listed.sort(), Object.keys(locations).sort(), id);
+    generations.forEach(({ gen }) => found.add(gen));
+    for (const byPlace of Object.values(locations)) {
+      for (const [method, value] of Object.values(byPlace).flatMap(Object.entries)) {
+        assert.ok(methodNames.pt[method], method);
+        assert.ok(value.min > 0 && value.min <= value.max && (value.chance ?? 1) <= 100, `${id} ${method}`);
+      }
+    }
+  }
+  assert.deepEqual([...found].sort(), [1, 2, 7, 8]);
 });

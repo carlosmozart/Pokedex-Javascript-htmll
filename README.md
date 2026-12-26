@@ -18,7 +18,7 @@ Uma Pokédex web feita com HTML, CSS e JavaScript usando módulos ES6. O projeto
 - Busca, galeria e comparação também encontram as formas, como "Meowth de Galar".
 - Página própria para cada forma regional, com tipos, status, habilidades e golpes.
 - Evoluções das formas de Alola, Galar, Hisui e Paldea.
-- Locais de captura por jogo nas gerações 3–7, com método, nível e chance.
+- Locais de captura por jogo nas gerações 1–8, com método, nível e chance.
 - Descrição, tipo, poder, precisão e PP ao tocar em um golpe, e descrição das habilidades.
 - Interface em português, espanhol e inglês.
 - Tema claro/escuro e layout responsivo.

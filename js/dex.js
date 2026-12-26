@@ -113,34 +113,38 @@ export const setupReader = () => {
 
 /* ---------- Abertura ---------- */
 
-// Uma vez por visita: o aparelho abre, liga e a página aparece dentro dele.
-// js/theme.js decide se ela deve tocar.
+let introRun = 0; // Etapas de uma abertura já pulada não mexem na seguinte
+
+const leaveIntro = async () => {
+    if ('leaving' in modal.dataset) return;
+    const run = ++introRun;
+    modal.dataset.leaving = '';
+    await wait(420);
+    if (run === introRun) modal.close();
+};
+
+// Qualquer toque ou tecla pula.
+modal.addEventListener('click', leaveIntro);
+modal.addEventListener('keydown', leaveIntro);
+modal.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    leaveIntro();
+});
+
+// O aparelho abre, liga e a página aparece dentro dele. Toca ao entrar no site
+// (js/theme.js decide) e ao tocar no nome "Pokédex", no topo.
 export const playIntro = async () => {
-    const root = document.documentElement;
-    if (!('intro' in root.dataset)) return;
-
-    let leaving = false;
-    const leave = async () => {
-        if (leaving) return;
-        leaving = true;
-        modal.dataset.leaving = '';
-        await wait(420);
-        modal.close();
-    };
-    // Qualquer toque ou tecla pula.
-    modal.addEventListener('click', leave);
-    modal.addEventListener('keydown', leave);
-    modal.addEventListener('cancel', (event) => {
-        event.preventDefault();
-        leave();
-    });
-
+    if (modal.open) return;
+    const run = ++introRun;
+    delete modal.dataset.leaving;
+    device.dataset.state = 'closed';
     modal.showModal();
-    delete root.dataset.intro; // O aparelho já cobre a página
-    await wait(550);
-    if (!leaving) device.dataset.state = 'open';
-    await wait(800);
-    if (!leaving) device.dataset.state = 'on';
+    delete document.documentElement.dataset.intro; // O aparelho já cobre a página
+    for (const [state, pause] of [['open', 550], ['on', 800]]) {
+        await wait(pause);
+        if (run !== introRun) return;
+        device.dataset.state = state;
+    }
     await wait(700);
-    leave();
+    if (run === introRun) leaveIntro();
 };
