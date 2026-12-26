@@ -115,6 +115,19 @@ export const getTypeMultipliers = (types) => {
     return result;
 };
 
+// Soma a equipe: para cada tipo de ataque, quantos são fracos, resistentes e imunes.
+// Os tipos mais perigosos vêm primeiro.
+export const teamMatchups = (team) => {
+    const multipliers = team.map(getTypeMultipliers);
+    const count = (type, test) => multipliers.filter(member => test(member[type])).length;
+    return Object.keys(typeDefenses).map(type => ({
+        type,
+        weak: count(type, m => m > 1),
+        resist: count(type, m => m > 0 && m < 1),
+        immune: count(type, m => m === 0)
+    })).sort((a, b) => (b.weak - b.resist - b.immune) - (a.weak - a.resist - a.immune) || b.weak - a.weak);
+};
+
 /* ---------- Formas ---------- */
 
 // O endereço "#52" abre o Meowth comum e "#52-galar", a forma de Galar.

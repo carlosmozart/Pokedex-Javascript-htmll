@@ -11,6 +11,7 @@ const APP_SHELL = [
     './js/i18n.js',
     './js/search.js',
     './js/compare.js',
+    './js/team.js',
     './js/dex.js',
     './js/locations.js',
     './js/state.js',

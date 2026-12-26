@@ -60,6 +60,15 @@ export const dom = {
     compareBody: $('#compare-body'),
     btnCloseCompare: $('#btn-close-compare'),
 
+    btnTeam: $('#btn-team'),
+    teamModal: $('#team-modal'),
+    teamForm: $('#team-form'),
+    teamBody: $('#team-body'),
+    teamCount: $('#team-count'),
+    teamMessage: $('#team-message'),
+    btnTeamAdd: $('#btn-team-add'),
+    btnCloseTeam: $('#btn-close-team'),
+
     toast: $('#toast'),
 
     statsContainer: $('.pokemon-stats-radar'),

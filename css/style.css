@@ -532,6 +532,44 @@ button { touch-action: manipulation; }
 .stat-bar span { display: block; height: 100%; border-radius: 4px; }
 .compare-total { border-top: 1px solid var(--border); }
 
+/* ---------- Equipe ---------- */
+
+#btn-team-add { width: 100%; margin-top: 8px; }
+#btn-team-add[hidden], .team-message:empty { display: none; }
+#team-count { font-size: 1rem; color: var(--text-muted); }
+.team-message { margin-top: 10px; font-weight: 600; }
+.team-hint { margin-bottom: 8px; font-size: 0.9rem; color: var(--text-muted); }
+.team-members { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 8px; list-style: none; }
+.team-member { position: relative; }
+.team-open {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 4px;
+    width: 100%;
+    height: 100%;
+    padding: 28px 6px 10px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--surface-soft);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+.team-open img { object-fit: contain; image-rendering: pixelated; }
+.team-name { font-weight: 700; overflow-wrap: anywhere; }
+.team-types { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+:is(.team-types, .team-table) .pokemon-type-badge { padding: 2px 8px; font-size: 0.75rem; }
+.team-remove { position: absolute; top: 0; right: 0; background: none; border-color: transparent; }
+.team-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.team-table th { padding: 6px 0; text-align: left; }
+.team-table :is(td, thead th:not(:first-child)) { text-align: center; }
+.team-table thead th { font-size: 0.8rem; color: var(--text-muted); }
+.team-table tbody tr { border-top: 1px solid var(--border); }
+.team-table .is-zero { color: var(--text-muted); }
+.team-table .is-exposed td:nth-child(2) { font-weight: 800; }
+.team-table .is-exposed td:nth-child(2)::after { content: ' ▲'; font-size: 0.7em; }
+
 .visually-hidden {
     position: absolute;
     width: 1px;

@@ -5,6 +5,7 @@ import { allForms, namesReady, nameOf, remoteNamesReady, fetchAllTypes } from '.
 import { setupCompare } from './compare.js';
 import { playIntro, setupReader } from './dex.js';
 import { setupSearch } from './search.js';
+import { setupTeam } from './team.js';
 import {
     debounce, defaultSprite, displayName, findForms, formatHash, formatNumber, normalizeQuery,
     parseHash, playCry, stopCry
@@ -135,7 +136,7 @@ dom.tabBtns.forEach((btn, index) => {
     });
 });
 
-/* ---------- Busca e comparação ---------- */
+/* ---------- Busca, comparação e equipe ---------- */
 
 setupSearch({
     form: dom.form,
@@ -143,6 +144,7 @@ setupSearch({
     onNotFound: (text) => showToast(t('notFound', { text, max: MAX_POKEMON }))
 });
 setupCompare();
+setupTeam();
 setupReader();
 
 /* ---------- Galeria ---------- */
@@ -263,7 +265,7 @@ dom.btnCloseDetail.addEventListener('click', () => dom.detailModal.close());
 
 // Navegadores sem suporte a closedby="any" (Safari): fecha ao clicar fora.
 if (!('closedBy' in HTMLDialogElement.prototype)) {
-    [dom.gridModal, dom.detailModal, dom.compareModal].forEach(dialog => dialog.addEventListener('click', (event) => {
+    [dom.gridModal, dom.detailModal, dom.compareModal, dom.teamModal].forEach(dialog => dialog.addEventListener('click', (event) => {
         if (event.target !== dialog) return;
         const rect = dialog.getBoundingClientRect();
         const inside = event.clientX >= rect.left && event.clientX <= rect.right &&

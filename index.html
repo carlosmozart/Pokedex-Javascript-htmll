@@ -115,6 +115,7 @@
                 <div class="card-actions">
                     <button type="button" id="btn-voice" class="btn-text" data-i18n-title="voice" title="Ler a descrição em voz alta" aria-pressed="false"><span aria-hidden="true">🔊</span> <span data-i18n="listen">Ouvir</span></button>
                     <button type="button" id="btn-compare" class="btn-text"><span aria-hidden="true">⚖️</span> <span data-i18n="compare">Comparar</span></button>
+                    <button type="button" id="btn-team" class="btn-text"><span aria-hidden="true">👥</span> <span data-i18n="team">Equipe</span></button>
                 </div>
             </div>
 
@@ -195,6 +196,23 @@
             <ul id="compare-suggestions" class="autocomplete-list hidden" role="listbox" data-i18n-label="suggestions" aria-label="Sugestões"></ul>
         </form>
         <div id="compare-body" class="compare-body" aria-live="polite"></div>
+    </dialog>
+
+    <dialog id="team-modal" class="detail-modal compare-modal" aria-labelledby="team-title" closedby="any">
+        <div class="detail-header">
+            <h2 id="team-title"><span data-i18n="team">Equipe</span> <span id="team-count">0/6</span></h2>
+            <button type="button" id="btn-close-team" class="btn-icon" data-i18n-label="close" aria-label="Fechar">✕</button>
+        </div>
+        <form id="team-form" class="search-input-wrapper">
+            <input type="search" class="input-search" data-i18n-placeholder="teamSearch" data-i18n-label="teamSearch" placeholder="Adicionar Pokémon…" aria-label="Adicionar Pokémon…"
+                   autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"
+                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="team-suggestions">
+            <button type="submit" class="btn-search" data-i18n-label="searchButton" aria-label="Buscar Pokémon">🔍</button>
+            <ul id="team-suggestions" class="autocomplete-list hidden" role="listbox" data-i18n-label="suggestions" aria-label="Sugestões"></ul>
+        </form>
+        <button type="button" id="btn-team-add" class="btn-text" hidden></button>
+        <p id="team-message" class="team-message" role="status"></p>
+        <div id="team-body" class="compare-body"></div>
     </dialog>
 
     <!-- Abertura animada (css/dex.css e js/dex.js) -->

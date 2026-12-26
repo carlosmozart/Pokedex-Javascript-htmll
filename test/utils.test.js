@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   compareStats, describeEvolution, findPokemon, formatPokemonName, generationOf, getSpriteCandidates,
-  getTypeMultipliers, localEvolutionLinks, parseEvolutionLinks, resolveQuery
+  getTypeMultipliers, localEvolutionLinks, parseEvolutionLinks, resolveQuery, teamMatchups
 } from '../js/utils.js';
 import { localGenerationFor } from '../js/api.js';
+import { cleanTeam } from '../js/state.js';
 
 const species = id => ({ name: `pokemon-${id}`, url: `https://pokeapi.co/api/v2/pokemon-species/${id}/` });
 
@@ -100,4 +101,22 @@ test('compareStats alinha os status e soma os totais', () => {
   assert.deepEqual(rows[0], { key: 'hp', left: 35, right: 60 });
   assert.deepEqual(rows.at(-1), { key: 'speed', left: 90, right: 40 });
   assert.deepEqual(total, { left: 125, right: 110 });
+});
+
+test('teamMatchups soma fraquezas, resistências e imunidades da equipe', () => {
+  // Charizard, Gyarados e Pikachu
+  const rows = teamMatchups([['fire', 'flying'], ['water', 'flying'], ['electric']]);
+  const row = type => rows.find(item => item.type === type);
+  assert.equal(rows.length, 18);
+  assert.deepEqual(row('rock'), { type: 'rock', weak: 2, resist: 0, immune: 0 });
+  assert.deepEqual(row('ground'), { type: 'ground', weak: 1, resist: 0, immune: 2 });
+  assert.deepEqual(row('electric'), { type: 'electric', weak: 2, resist: 1, immune: 0 });
+  assert.equal(rows[0].type, 'rock');
+});
+
+test('cleanTeam descarta dados inválidos e limita a 6', () => {
+  assert.deepEqual(cleanTeam({ id: 1 }), []);
+  assert.deepEqual(cleanTeam([null, { id: '<b>' }, { id: 0 }, { id: 1026 }, { id: 52, form: 'galar' }, { id: 25 }]),
+    [{ id: 52, form: 'galar' }, { id: 25, form: null }]);
+  assert.equal(cleanTeam(Array.from({ length: 9 }, (_, i) => ({ id: i + 1 }))).length, 6);
 });
