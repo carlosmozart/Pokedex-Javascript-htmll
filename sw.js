@@ -2,6 +2,7 @@ const CACHE_NAME = 'pokedex-cache-v3';
 const APP_SHELL = [
     './index.html',
     './css/style.css',
+    './css/dex.css',
     './js/theme.js',
     './js/main.js',
     './js/api.js',
@@ -10,6 +11,7 @@ const APP_SHELL = [
     './js/i18n.js',
     './js/search.js',
     './js/compare.js',
+    './js/dex.js',
     './js/locations.js',
     './js/state.js',
     './js/utils.js',

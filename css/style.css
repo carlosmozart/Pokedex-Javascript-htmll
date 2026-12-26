@@ -516,7 +516,7 @@ button { touch-action: manipulation; }
 
 /* ---------- Comparação ---------- */
 
-#btn-compare { align-self: center; }
+.card-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .compare-modal { width: min(680px, calc(100vw - 24px)); height: min(85vh, 820px); }
 .compare-body { display: grid; gap: 20px; margin-top: 16px; }
 .compare-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }

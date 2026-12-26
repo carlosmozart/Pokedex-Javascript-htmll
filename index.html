@@ -13,10 +13,11 @@
     <link rel="apple-touch-icon" href="./favicons/icon-192.png">
     <link rel="manifest" href="./manifest.json">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400..800&display=swap" crossorigin="anonymous">
     <link rel="stylesheet" href="./css/style.css">
+    <link rel="stylesheet" href="./css/dex.css">
 
-    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/vanilla-tilt/1.8.0/vanilla-tilt.min.js" crossorigin="anonymous"></script>
+    <!-- async: a inclinação é só um enfeite e não pode atrasar o app -->
+    <script async id="tilt-script" src="https://cdnjs.cloudflare.com/ajax/libs/vanilla-tilt/1.8.0/vanilla-tilt.min.js" crossorigin="anonymous"></script>
     <script type="module" src="./js/main.js"></script>
 </head>
 <body>
@@ -109,7 +110,10 @@
                     <button type="button" id="btn-voice" class="btn-icon" data-i18n-label="voice" data-i18n-title="voice" aria-label="Ler a descrição em voz alta" title="Ler a descrição em voz alta">🔊</button>
                     <button type="button" class="btn-icon btn-random" data-i18n-label="random" data-i18n-title="random" aria-label="Pokémon aleatório" title="Pokémon aleatório">🎲</button>
                 </div>
-                <button type="button" id="btn-compare" class="btn-text"><span aria-hidden="true">⚖️</span> <span data-i18n="compare">Comparar</span></button>
+                <div class="card-actions">
+                    <button type="button" id="btn-dex" class="btn-text"><span aria-hidden="true">📟</span> <span data-i18n="openDex">Abrir leitor</span></button>
+                    <button type="button" id="btn-compare" class="btn-text"><span aria-hidden="true">⚖️</span> <span data-i18n="compare">Comparar</span></button>
+                </div>
             </div>
 
             <div class="pokemon-details">
@@ -183,6 +187,43 @@
             <ul id="compare-suggestions" class="autocomplete-list hidden" role="listbox" data-i18n-label="suggestions" aria-label="Sugestões"></ul>
         </form>
         <div id="compare-body" class="compare-body" aria-live="polite"></div>
+    </dialog>
+
+    <!-- Leitor animado (css/dex.css e js/dex.js) -->
+    <dialog id="dex-modal" class="dex-modal" data-i18n-label="dexTitle" aria-label="Leitor de Pokémon">
+        <div class="dex" data-state="closed">
+            <div class="dex-body">
+                <div class="dex-lights" aria-hidden="true">
+                    <span class="dex-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                </div>
+                <div class="dex-bezel">
+                    <div class="dex-screen">
+                        <div class="dex-boot" aria-hidden="true"><span class="dex-ring"></span>SCAN</div>
+                        <div class="dex-picture"><img src="./images/miss.png" alt="" crossorigin="anonymous"></div>
+                    </div>
+                </div>
+                <div class="dex-controls">
+                    <button type="button" id="dex-prev" class="dex-button" data-i18n-label="previous" aria-label="Pokémon anterior">◀</button>
+                    <p class="dex-name"></p>
+                    <button type="button" id="dex-next" class="dex-button" data-i18n-label="next" aria-label="Próximo Pokémon">▶</button>
+                </div>
+            </div>
+            <div class="dex-cover">
+                <div class="dex-face dex-inside">
+                    <div class="dex-display" aria-hidden="true">
+                        <p class="dex-facts"></p>
+                        <p class="dex-typed"></p>
+                    </div>
+                    <div class="dex-stats" aria-hidden="true"><span><i></i></span><span><i></i></span><span><i></i></span><span><i></i></span><span><i></i></span><span><i></i></span></div>
+                    <div class="dex-actions">
+                        <button type="button" id="dex-voice" class="dex-button" data-i18n-label="dexVoice" aria-label="Ouvir ou parar a voz">🔊</button>
+                        <button type="button" id="dex-close" class="dex-button" data-i18n="close">Fechar</button>
+                    </div>
+                </div>
+                <div class="dex-face dex-outside" aria-hidden="true"></div>
+            </div>
+        </div>
+        <p id="dex-spoken" class="visually-hidden" aria-live="polite"></p>
     </dialog>
 
     <div id="toast" class="toast hidden" role="status"></div>

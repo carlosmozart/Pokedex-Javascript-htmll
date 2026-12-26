@@ -3,6 +3,7 @@ import { formGenerations, generationsConfig, MAX_POKEMON } from './config.js';
 import { getLocale, t } from './i18n.js';
 import { allForms, namesReady, nameOf, remoteNamesReady } from './api.js';
 import { setupCompare } from './compare.js';
+import { playIntro, setupDex } from './dex.js';
 import { setupSearch } from './search.js';
 import {
     debounce, defaultSprite, displayName, findForms, formatHash, formatNumber, normalizeQuery,
@@ -162,6 +163,7 @@ setupSearch({
     onNotFound: (text) => showToast(t('notFound', { text, max: MAX_POKEMON }))
 });
 setupCompare();
+setupDex();
 
 /* ---------- Galeria ---------- */
 
@@ -313,6 +315,7 @@ window.addEventListener('hashchange', () => {
 });
 
 updateInterfaceLanguage();
+playIntro();
 // O navegador bloqueia áudio antes do primeiro clique, então a abertura é silenciosa.
 const initial = parseHash(location.hash);
 state.searchPokemon = initial?.id || state.searchPokemon;
@@ -332,6 +335,8 @@ const updateCardTilt = () => {
 };
 updateCardTilt();
 tiltQuery.addEventListener('change', updateCardTilt);
+// A biblioteca pode chegar depois deste código.
+document.querySelector('#tilt-script').addEventListener('load', updateCardTilt);
 
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', async () => {
