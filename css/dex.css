@@ -1,11 +1,86 @@
-/* Leitor animado: um aparelho azul que abre como um caderno. No celular a
-   tampa abre para baixo. O estado fica em data-state no .dex:
-   closed (fechado) > open (aberto, tela apagada) > on (ligando) > ready (mostrando). */
+/* O aparelho. A página inteira é ele aberto (.device-*); a abertura, em um
+   dialog (.dex-*), mostra o mesmo aparelho pequeno, fechado, se abrindo. */
+
+:root {
+    --dex-shell: #8e2238;
+    --dex-dark: #4f101f;
+    --dex-line: #1f090f;
+    --dex-accent: #ffffff;
+}
+
+/* ---------- A página como aparelho ---------- */
+
+.device-half {
+    min-width: 0;
+    display: grid;
+    gap: 14px;
+    align-content: start;
+    padding: 14px;
+    border: 3px solid var(--dex-line);
+    background: linear-gradient(150deg, var(--dex-shell) 55%, var(--dex-dark));
+    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.12), 0 12px 32px rgba(0, 0, 0, 0.4);
+}
+.device-main { border-radius: 30px 30px 8px 8px; }
+.device-side { position: relative; margin-top: 10px; border-radius: 8px 8px 30px 30px; }
+/* Dobradiça entre as metades */
+.device-side::before {
+    content: '';
+    position: absolute;
+    inset: -16px 18% auto;
+    height: 16px;
+    border-radius: 6px;
+    background: linear-gradient(#bb5a6d, var(--dex-line));
+}
+.device-screen {
+    position: relative;
+    min-width: 0;
+    padding: 14px;
+    border: 8px solid var(--dex-line);
+    border-radius: 20px;
+    background: var(--surface-solid);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15);
+}
+/* Linhas finas de tela antiga */
+.device-main .device-screen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    background: repeating-linear-gradient(transparent 0 2px, rgba(0, 0, 0, 0.07) 2px 4px);
+    pointer-events: none;
+}
+.device-main .device-screen { display: grid; gap: 10px; }
+.device-main .form-button:not([aria-pressed="true"]) { background: var(--control); }
+.logo { display: flex; align-items: center; gap: 12px; }
+#btn-voice[aria-pressed="true"] { border-color: var(--dex-accent); box-shadow: 0 0 0 2px var(--dex-accent); }
+.is-reading .dex-wave i { opacity: 1; }
+
+@media (max-width: 400px) {
+    .device-half { padding: 10px; }
+    .device-screen { padding: 10px; border-width: 6px; }
+    .logo { gap: 8px; font-size: 1.4rem; }
+    .logo .dex-wave { gap: 2px; }
+    .logo .dex-wave i { width: 4px; }
+    /* Só o ícone na Galeria, para o topo caber em uma linha */
+    #btn-open-grid > [aria-hidden] { display: inline; font-size: 1.3rem; }
+    #btn-open-grid > [data-i18n] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 340px) { .logo .dex-wave { display: none; } }
+
+@media (min-width: 800px) {
+    .pokemon-card { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .device-half { padding: 18px; }
+    .device-main { border-radius: 30px 8px 8px 30px; }
+    .device-side { margin: 0 0 0 10px; align-content: stretch; border-radius: 8px 30px 30px 8px; }
+    .device-side::before { inset: 18% auto 18% -16px; width: 16px; height: auto; background: linear-gradient(90deg, #bb5a6d, var(--dex-line)); }
+    /* A segunda tela acompanha a altura da primeira metade e rola por dentro. */
+    .device-side .device-screen { contain: size; overflow-y: auto; padding: 20px; }
+    .device-side .moves-scroll { max-height: none; }
+}
+
+/* ---------- Abertura ---------- */
 
 .dex-modal {
-    --dex-shell: #34507a;
-    --dex-dark: #1c2a45;
-    --dex-line: #0d1526;
     --dex-width: min(320px, 88vw);
     --dex-height: min(340px, 43vh);
     --dex-open: translateY(-46%); /* Centraliza o aparelho aberto */
@@ -15,13 +90,13 @@
     max-width: none;
     max-height: none;
     border: 0;
-    background: rgba(0, 0, 0, 0.8);
+    background: #16161b;
+    cursor: pointer;
     overflow: hidden;
     perspective: 1400px;
 }
 .dex-modal[open] { display: grid; place-items: center; }
 .dex-modal::backdrop { background: none; }
-.dex-modal[data-mode="intro"] { background: #16161b; cursor: pointer; }
 
 .dex {
     position: relative;
@@ -44,63 +119,39 @@
     position: absolute;
     inset: 0;
     display: grid;
-    grid-template-rows: calc(var(--dex-top) - 6px) minmax(0, 1fr) auto;
+    grid-template-rows: calc(var(--dex-top) - 6px) minmax(0, 1fr);
     border-radius: 30px 30px 8px 8px;
 }
 .dex-lights { display: flex; align-items: center; gap: 9px; padding: 0 12px; border-bottom: 3px solid var(--dex-line); }
 .dex-wave { display: flex; align-items: center; gap: 4px; height: 24px; }
-.dex-wave i { width: 5px; height: 100%; border-radius: 3px; background: #ffb547; opacity: 0.4; transform: scaleY(0.25); transition: opacity 0.3s; }
-.dex:is([data-state="on"], [data-state="ready"]) .dex-wave i { opacity: 1; }
+.dex-wave i { width: 5px; height: 100%; border-radius: 3px; background: var(--dex-accent); opacity: 0.4; transform: scaleY(0.25); transition: opacity 0.3s; }
+.dex[data-state="on"] .dex-wave i { opacity: 1; }
 .dex-wave i:nth-child(even) { transform: scaleY(0.5); }
 
 .dex-bezel {
     min-height: 0;
-    margin: 12px 18px 8px;
+    margin: 12px 18px 18px;
     padding: 10px 12px;
     border-radius: 18px;
-    background: #0d1526;
+    background: #1f090f;
 }
 .dex-screen { position: relative; height: 100%; border: 2px solid #33353d; border-radius: 6px; background: #14181c; overflow: hidden; }
-.dex-picture, .dex-boot {
+.dex-boot {
     position: absolute;
     inset: 0;
     display: grid;
     place-items: center;
-    background: radial-gradient(circle, #d8f5e4, #7fc3a4);
     opacity: 0;
+    align-content: center;
+    gap: 8px;
+    background: #241419;
+    color: #ffffff;
+    font-size: 0.85rem;
+    font-weight: 800;
+    letter-spacing: 4px;
 }
-.dex-boot { align-content: center; gap: 8px; background: #0f2f3f; color: #9fe8ff; font-size: 0.85rem; font-weight: 800; letter-spacing: 4px; }
-.dex-ring { width: 46px; height: 46px; border: 4px solid #35506a; border-top-color: #ffb547; border-radius: 50%; }
-.dex-picture img { width: 100%; height: 100%; padding: 6px; object-fit: contain; }
-/* Linhas de varredura, como em uma tela antiga */
-.dex-picture::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: repeating-linear-gradient(transparent 0 2px, rgba(0, 0, 0, 0.09) 2px 4px);
-    pointer-events: none;
-}
-.dex[data-state="on"] .dex-boot, .dex[data-state="ready"] .dex-picture { opacity: 1; }
-
-.dex-controls { display: flex; justify-content: space-between; align-items: center; padding: 0 18px 10px; }
-.dex-name { min-width: 0; padding: 0 8px; text-align: center; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
-.dex-name small { display: block; font-size: 0.75rem; opacity: 0.85; }
-.dex-button {
-    flex: none;
-    min-width: 46px;
-    height: 46px;
-    border: 2px solid #000;
-    border-radius: 10px;
-    background: #2a2c33;
-    color: #fff;
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
-}
-.dex-button:hover { background: #41444e; }
-.dex-button:active { translate: 0 2px; }
-.dex-button:disabled { opacity: 0.4; cursor: not-allowed; }
-.dex-button:focus-visible { outline: 3px solid #ffb547; outline-offset: 2px; }
+.dex-ring { width: 46px; height: 46px; border: 4px solid #6b4a52; border-top-color: var(--dex-accent); border-radius: 50%; }
+.dex[data-state="on"] .dex-boot { opacity: 1; }
 
 /* ---------- Tampa ---------- */
 
@@ -125,31 +176,15 @@
     margin: auto;
     width: 84px;
     height: 84px;
-    border: 5px solid #ffb547;
+    border: 5px solid var(--dex-accent);
     border-radius: 50%;
-    outline: 2px solid rgba(255, 181, 71, 0.4);
+    outline: 2px solid rgba(255, 255, 255, 0.4);
     outline-offset: 10px;
 }
-.dex-inside { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; gap: 8px; padding: 12px 16px; }
-/* A face escondida da tampa não pode receber cliques nem foco. */
-.dex[data-state="closed"] :is(.dex-inside, .dex-controls) { visibility: hidden; }
-.dex-display {
-    padding: 8px 10px;
-    border: 2px solid var(--dex-line);
-    border-radius: 6px;
-    background: #0f1a2e;
-    color: #ffe0ad;
-    font-size: 0.88rem;
-    line-height: 1.4;
-    overflow-y: auto;
-}
-.dex-facts { margin-bottom: 4px; font-weight: 700; color: #fff; }
-.dex-stats { display: grid; gap: 4px; }
-.dex-stats span { height: 5px; border-radius: 3px; background: #0d1526; overflow: hidden; }
-.dex-stats i { display: block; height: 100%; border-radius: 3px; background: #ffb547; transform: scaleX(0); transform-origin: left; transition: transform 0.7s ease-out; }
-.dex-actions { display: flex; justify-content: space-between; gap: 10px; }
-.dex-actions .dex-button { padding: 0 14px; }
-.dex-modal[data-mode="intro"] :is(.dex-actions, .dex-controls) { visibility: hidden; }
+.dex-inside { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; padding: 12px 16px; }
+.dex-display { border: 2px solid var(--dex-line); border-radius: 6px; background: #1a1216; }
+.dex-stats { display: grid; gap: 6px; padding-bottom: 8px; }
+.dex-stats span { height: 5px; border-radius: 3px; background: var(--dex-line); }
 
 /* ---------- Telas largas: abre como um livro ---------- */
 
@@ -160,8 +195,6 @@
     .dex[data-state="closed"] .dex-cover { transform: rotateY(-180deg); }
     .dex-face { border-radius: 8px 30px 30px 8px; }
     .dex-outside { transform: rotateY(180deg); }
-    .dex-stats { gap: 7px; }
-    .dex-stats span { height: 7px; }
 }
 
 /* ---------- Movimento (só para quem não pediu menos animação) ---------- */
@@ -169,18 +202,21 @@
 @media (prefers-reduced-motion: no-preference) {
     .dex-modal { transition: opacity 0.4s; }
     .dex-modal[data-leaving] { opacity: 0; }
-    .dex-modal[data-leaving][data-mode="intro"] .dex { transform: var(--dex-open) scale(2.4); transition-duration: 0.45s; }
+    .dex-modal[data-leaving] .dex { transform: var(--dex-open) scale(2.4); transition-duration: 0.45s; }
     .dex[data-state="closed"] { animation: dexArrive 0.45s ease-out; }
     .dex-modal[data-leaving] .dex[data-state="closed"] { animation: none; }
-    .dex[data-state="on"] .dex-boot, .dex[data-state="ready"] .dex-picture { animation: dexScreenOn 0.35s ease-out; }
+    .dex[data-state="on"] .dex-boot { animation: dexScreenOn 0.35s ease-out; }
     /* Movimento lento, sem piscar. */
-    .dex-modal[data-talking] .dex-wave i { animation: dexWave 0.9s ease-in-out infinite alternate; }
+    .is-reading .dex-wave i { animation: dexWave 0.9s ease-in-out infinite alternate; }
     .dex-wave i:nth-child(even) { animation-delay: -0.45s !important; }
+    /* A descrição vai aparecendo de cima para baixo enquanto a voz lê. */
+    .is-reading .pokemon-description { animation: dexWrite 3s steps(12); }
     .dex[data-state="on"] .dex-ring { animation: dexSpin 1s linear infinite; }
 }
 @keyframes dexArrive { from { opacity: 0; transform: translateY(60px) scale(0.85); } }
 @keyframes dexScreenOn { from { transform: scaleY(0.02); filter: brightness(1.8); } }
 @keyframes dexWave { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
+@keyframes dexWrite { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0); } }
 @keyframes dexSpin { to { rotate: 1turn; } }
 
 /* Evita mostrar a página por um instante antes da abertura. Se o script

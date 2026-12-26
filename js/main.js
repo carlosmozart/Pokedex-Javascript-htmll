@@ -1,9 +1,9 @@
 import { state, saveAutoCry, saveLang, saveSpriteMode, saveTheme, toggleFavorite } from './state.js';
 import { formGenerations, generationsConfig, MAX_POKEMON } from './config.js';
-import { getLocale, t } from './i18n.js';
+import { t } from './i18n.js';
 import { allForms, namesReady, nameOf, remoteNamesReady } from './api.js';
 import { setupCompare } from './compare.js';
-import { playIntro, setupDex } from './dex.js';
+import { playIntro, setupReader } from './dex.js';
 import { setupSearch } from './search.js';
 import {
     debounce, defaultSprite, displayName, findForms, formatHash, formatNumber, normalizeQuery,
@@ -78,26 +78,6 @@ dom.btnShiny.addEventListener('click', () => {
     }
 });
 
-dom.btnVoice.addEventListener('click', () => {
-    if (!state.currentPokemonData) return;
-    if (!('speechSynthesis' in window)) {
-        showToast(t('noVoice'));
-        return;
-    }
-    // Um segundo clique interrompe a leitura.
-    if (window.speechSynthesis.speaking) {
-        window.speechSynthesis.cancel();
-        return;
-    }
-    const utterance = new SpeechSynthesisUtterance(
-        `${dom.pokemonName.textContent}. ${dom.pokemonCategory.textContent}. ${dom.pokemonDesc.textContent}`
-    );
-    utterance.lang = getLocale();
-    utterance.rate = 1.05;
-    utterance.pitch = 0.95;
-    window.speechSynthesis.speak(utterance);
-});
-
 dom.btnFav.addEventListener('click', () => {
     if (!state.currentPokemonData) return;
     toggleFavorite(state.currentPokemonData.id);
@@ -163,7 +143,7 @@ setupSearch({
     onNotFound: (text) => showToast(t('notFound', { text, max: MAX_POKEMON }))
 });
 setupCompare();
-setupDex();
+setupReader();
 
 /* ---------- Galeria ---------- */
 
@@ -289,7 +269,7 @@ document.addEventListener('keydown', (event) => {
 let touchStart = null;
 
 dom.card.addEventListener('touchstart', (event) => {
-    touchStart = event.touches.length === 1
+    touchStart = event.touches.length === 1 && !event.target.closest('.app-header')
         ? { x: event.touches[0].clientX, y: event.touches[0].clientY }
         : null;
 }, { passive: true });
@@ -320,23 +300,6 @@ playIntro();
 const initial = parseHash(location.hash);
 state.searchPokemon = initial?.id || state.searchPokemon;
 renderPokemon(state.searchPokemon, { sound: false, form: initial?.form });
-
-// Inclinação 3D: só com mouse, em telas maiores e sem redução de movimento.
-const tiltQuery = window.matchMedia(
-    '(hover: hover) and (pointer: fine) and (min-width: 768px) and (prefers-reduced-motion: no-preference)'
-);
-const updateCardTilt = () => {
-    if (typeof VanillaTilt === 'undefined') return;
-    if (tiltQuery.matches && !dom.card.vanillaTilt) {
-        VanillaTilt.init(dom.card, { max: 2, speed: 400, glare: true, 'max-glare': 0.12 });
-    } else if (!tiltQuery.matches) {
-        dom.card.vanillaTilt?.destroy();
-    }
-};
-updateCardTilt();
-tiltQuery.addEventListener('change', updateCardTilt);
-// A biblioteca pode chegar depois deste código.
-document.querySelector('#tilt-script').addEventListener('load', updateCardTilt);
 
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', async () => {

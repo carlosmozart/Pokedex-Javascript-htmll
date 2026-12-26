@@ -87,7 +87,7 @@ button { touch-action: manipulation; }
 }
 
 .app-container {
-    max-width: 1040px;
+    max-width: 1120px;
     margin: 0 auto;
     padding: 20px;
     display: grid;
@@ -201,14 +201,7 @@ button { touch-action: manipulation; }
 
 .pokemon-card {
     display: grid;
-    gap: 20px;
-    padding: 20px;
-    border-radius: 20px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
     position: relative;
-    overflow: hidden;
     touch-action: pan-y pinch-zoom; /* O gesto horizontal troca de Pokémon */
 }
 .pokemon-identity, .pokemon-details {
@@ -219,7 +212,7 @@ button { touch-action: manipulation; }
 }
 /* Só aparece se a carga demorar, para não piscar em trocas rápidas */
 .pokemon-identity, .pokemon-details { transition: opacity 0.2s; }
-[aria-busy="true"] > :is(.pokemon-identity, .pokemon-details) { opacity: 0.55; transition-delay: 0.25s; }
+[aria-busy="true"] :is(.pokemon-identity, .pokemon-details) { opacity: 0.55; transition-delay: 0.25s; }
 
 .pokemon-header { text-align: center; }
 .pokemon-number { font-size: 1.1rem; font-weight: 700; color: var(--text-muted); }
@@ -598,7 +591,6 @@ button { touch-action: manipulation; }
 /* Celulares estreitos: o cabeçalho precisa caber em uma linha */
 @media (max-width: 400px) {
     .app-container { padding: 12px; }
-    .pokemon-card { padding: 16px; }
     .header-actions { gap: 6px; }
     .btn-text { padding: 0 10px; }
     .btn-text > [aria-hidden] { display: none; }
@@ -611,12 +603,9 @@ button { touch-action: manipulation; }
 /* ---------- Telas maiores: identidade à esquerda, detalhes à direita ---------- */
 
 @media (min-width: 800px) {
-    .toolbar { grid-template-columns: 1fr 1.25fr; align-items: end; gap: 16px; }
-    .pokemon-card { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 32px; padding: 28px; }
-    .pokemon-image-container { height: 280px; }
-    .pokemon-image { height: 256px; }
-    .pokemon-image.is-3d { height: 210px; }
-    .pokemon-details { min-height: 560px; }
+    .pokemon-image-container { height: 240px; }
+    .pokemon-image { height: 220px; }
+    .pokemon-image.is-3d { height: 190px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

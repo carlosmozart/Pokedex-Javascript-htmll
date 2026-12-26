@@ -14,7 +14,7 @@ Uma Pokédex web feita com HTML, CSS e JavaScript usando módulos ES6. O projeto
 - Som automático que pode ser desligado.
 - Estatísticas, fraquezas, evoluções e golpes.
 - Comparação de dois Pokémon lado a lado, com status e fraquezas.
-- Leitor animado, que abre, mostra o Pokémon e lê a descrição em voz alta.
+- A página é o próprio aparelho: abre ao entrar no site e lê o Pokémon em voz alta.
 - Busca, galeria e comparação também encontram as formas, como "Meowth de Galar".
 - Página própria para cada forma regional, com tipos, status, habilidades e golpes.
 - Evoluções das formas de Alola, Galar, Hisui e Paldea.
@@ -34,7 +34,7 @@ O código principal está organizado em módulos:
 - `js/config.js`: gerações, tipos e tabela de fraquezas;
 - `js/i18n.js`: textos da interface nos três idiomas;
 - `js/search.js`: campo de busca com sugestões;
-- `js/dex.js` e `css/dex.css`: leitor animado;
+- `js/dex.js` e `css/dex.css`: aparelho, abertura e leitura em voz alta;
 - `js/compare.js`: comparação de dois Pokémon;
 - `js/locations.js`: organiza os locais de captura;
 - `js/theme.js`: aplica o tema antes de a página aparecer;
