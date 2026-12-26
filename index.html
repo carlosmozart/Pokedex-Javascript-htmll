@@ -107,6 +107,7 @@
                     <button type="button" id="btn-voice" class="btn-icon" data-i18n-label="voice" data-i18n-title="voice" aria-label="Ler a descrição em voz alta" title="Ler a descrição em voz alta">🔊</button>
                     <button type="button" class="btn-icon btn-random" data-i18n-label="random" data-i18n-title="random" aria-label="Pokémon aleatório" title="Pokémon aleatório">🎲</button>
                 </div>
+                <button type="button" id="btn-compare" class="btn-text"><span aria-hidden="true">⚖️</span> <span data-i18n="compare">Comparar</span></button>
             </div>
 
             <div class="pokemon-details">
@@ -165,6 +166,21 @@
             <button type="button" id="btn-close-detail" class="btn-icon" data-i18n-label="close" aria-label="Fechar">✕</button>
         </div>
         <div id="detail-body" class="detail-body" aria-live="polite"></div>
+    </dialog>
+
+    <dialog id="compare-modal" class="detail-modal compare-modal" aria-labelledby="compare-title" closedby="any">
+        <div class="detail-header">
+            <h2 id="compare-title" data-i18n="compare">Comparar</h2>
+            <button type="button" id="btn-close-compare" class="btn-icon" data-i18n-label="close" aria-label="Fechar">✕</button>
+        </div>
+        <form id="compare-form" class="search-input-wrapper">
+            <input type="search" class="input-search" data-i18n-placeholder="compareWith" data-i18n-label="compareChoose" placeholder="Comparar com…" aria-label="Escolher Pokémon para comparar"
+                   autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"
+                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="compare-suggestions">
+            <button type="submit" class="btn-search" data-i18n-label="searchButton" aria-label="Buscar Pokémon">🔍</button>
+            <ul id="compare-suggestions" class="autocomplete-list hidden" role="listbox" data-i18n-label="suggestions" aria-label="Sugestões"></ul>
+        </form>
+        <div id="compare-body" class="compare-body" aria-live="polite"></div>
     </dialog>
 
     <div id="toast" class="toast hidden" role="status"></div>

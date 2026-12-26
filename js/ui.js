@@ -26,8 +26,6 @@ export const dom = {
     pokemonAbility: $('.pokemon-ability'),
 
     form: $('.search-form'),
-    input: $('.input-search'),
-    autocompleteList: $('#autocomplete-list'),
     btnPrev: $('.btn-prev'),
     btnNext: $('.btn-next'),
     btnRandom: $('.btn-random'),
@@ -55,6 +53,12 @@ export const dom = {
     detailBody: $('#detail-body'),
     btnCloseDetail: $('#btn-close-detail'),
 
+    btnCompare: $('#btn-compare'),
+    compareModal: $('#compare-modal'),
+    compareForm: $('#compare-form'),
+    compareBody: $('#compare-body'),
+    btnCloseCompare: $('#btn-close-compare'),
+
     toast: $('#toast'),
 
     statsContainer: $('.pokemon-stats-radar'),
@@ -66,7 +70,7 @@ export const dom = {
     tabContents: document.querySelectorAll('.tab-content')
 };
 
-const escapeHtml = (value) => String(value ?? '')
+export const escapeHtml = (value) => String(value ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -135,7 +139,7 @@ export const updateSprite = () => {
 /* ---------- Abas ---------- */
 
 // Radar em SVG: segue o tema pelo CSS e não depende de biblioteca externa.
-const RADAR_MAX = 180; // Poucos status passam disso; acima, a ponta encosta na borda.
+export const STAT_MAX = 180; // Poucos status passam disso; acima, a ponta encosta na borda.
 
 const radarPoint = (index, ratio) => {
     const angle = (Math.PI / 3) * index - Math.PI / 2;
@@ -153,7 +157,7 @@ const renderStats = (stats, mainType) => {
         ['speed', value.speed], ['spDefense', value['special-defense']], ['spAttack', value['special-attack']]
     ].map(([key, number]) => [t(key), number || 0]);
     const total = axes.reduce((sum, [, number]) => sum + number, 0);
-    const ratios = axes.map(([, number]) => Math.min(number / RADAR_MAX, 1));
+    const ratios = axes.map(([, number]) => Math.min(number / STAT_MAX, 1));
 
     const rings = [0.25, 0.5, 0.75, 1]
         .map(r => `<polygon class="radar-grid" points="${radarPolygon(Array(6).fill(r))}"/>`).join('');
@@ -183,7 +187,7 @@ const renderStats = (stats, mainType) => {
         <p class="stats-total">${t('total')} <strong>${total}</strong></p>`;
 };
 
-const renderTypeMatchups = (types) => {
+export const matchupsHtml = (types) => {
     const multipliers = Object.entries(getTypeMultipliers(types));
     const groups = [
         [t('weaknesses'), multipliers.filter(([, m]) => m > 1).sort((a, b) => b[1] - a[1])],
@@ -192,7 +196,7 @@ const renderTypeMatchups = (types) => {
     ];
     const symbols = { 0.5: '½', 0.25: '¼' };
 
-    dom.matchupsContainer.innerHTML = groups.filter(([, list]) => list.length).map(([title, list]) => `
+    return groups.filter(([, list]) => list.length).map(([title, list]) => `
         <section>
             <h3 class="section-title">${title}</h3>
             <ul class="matchup-list" role="list">
@@ -428,7 +432,7 @@ export const renderPokemon = async (id, { sound = true } = {}) => {
     updateFavButton(data.id);
     updateNavButtons();
     renderStats(data.stats, types[0]);
-    renderTypeMatchups(types);
+    dom.matchupsContainer.innerHTML = matchupsHtml(types);
     renderMoves(data.movesByVersion);
     renderLocations(data);
     renderEvolutions(data, text?.evolutionUrl, requestId);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  describeEvolution, findPokemon, formatPokemonName, generationOf, getSpriteCandidates,
+  compareStats, describeEvolution, findPokemon, formatPokemonName, generationOf, getSpriteCandidates,
   getTypeMultipliers, localEvolutionLinks, parseEvolutionLinks, resolveQuery
 } from '../js/utils.js';
 import { localGenerationFor } from '../js/api.js';
@@ -89,4 +89,15 @@ test('getSpriteCandidates sempre termina em sprites genéricos', () => {
   const animated = getSpriteCandidates(25, { mode: '3d', gen: 1 });
   assert.match(animated[0], /showdown\/25\.gif$/);
   assert.match(getSpriteCandidates(900, { gen: 8 })[0], /pokemon\/900\.png$/);
+});
+
+test('compareStats alinha os status e soma os totais', () => {
+  const stat = (name, value) => ({ stat: { name }, base_stat: value });
+  const { rows, total } = compareStats(
+    [stat('speed', 90), stat('hp', 35)],
+    [stat('hp', 60), stat('speed', 40), stat('attack', 10)]
+  );
+  assert.deepEqual(rows[0], { key: 'hp', left: 35, right: 60 });
+  assert.deepEqual(rows.at(-1), { key: 'speed', left: 90, right: 40 });
+  assert.deepEqual(total, { left: 125, right: 110 });
 });

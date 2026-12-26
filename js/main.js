@@ -1,10 +1,11 @@
 import { state, saveAutoCry, saveLang, saveSpriteMode, saveTheme, toggleFavorite } from './state.js';
 import { generationsConfig, MAX_POKEMON } from './config.js';
 import { getLocale, t } from './i18n.js';
-import { allPokemonNames, namesReady, nameOf, remoteNamesReady } from './api.js';
+import { namesReady, nameOf, remoteNamesReady } from './api.js';
+import { setupCompare } from './compare.js';
+import { setupSearch } from './search.js';
 import {
-    debounce, defaultSprite, findPokemon, formatNumber, formatPokemonName, normalizeQuery,
-    playCry, resolveQuery, stopCry
+    debounce, defaultSprite, formatNumber, formatPokemonName, normalizeQuery, playCry, stopCry
 } from './utils.js';
 import {
     dom, renderPokemon, showDetails, showToast, updateFavButton, updateInterfaceLanguage, updateSoundButton,
@@ -144,104 +145,14 @@ dom.tabBtns.forEach((btn, index) => {
     });
 });
 
-/* ---------- Busca com sugestões ---------- */
+/* ---------- Busca e comparação ---------- */
 
-let activeOption = -1;
-
-const closeSuggestions = () => {
-    activeOption = -1;
-    dom.autocompleteList.classList.add('hidden');
-    dom.autocompleteList.replaceChildren();
-    dom.input.setAttribute('aria-expanded', 'false');
-    dom.input.removeAttribute('aria-activedescendant');
-};
-
-const choosePokemon = (id) => {
-    updateSuggestions.cancelled = true;
-    closeSuggestions();
-    dom.input.value = '';
-    dom.input.blur(); // Fecha o teclado do celular e libera as setas para navegar
-    renderPokemon(id);
-};
-
-const updateSuggestions = () => {
-    if (updateSuggestions.cancelled) return;
-    const matches = findPokemon(allPokemonNames, dom.input.value);
-    closeSuggestions();
-    if (!matches.length) return;
-
-    dom.autocompleteList.append(...matches.map((match, index) => {
-        const option = document.createElement('li');
-        option.className = 'autocomplete-item';
-        option.id = `suggestion-${index}`;
-        option.setAttribute('role', 'option');
-        option.setAttribute('aria-selected', 'false');
-        const number = document.createElement('span');
-        number.className = 'autocomplete-number';
-        number.textContent = formatNumber(match.id);
-        option.append(number, formatPokemonName(match.name));
-        option.addEventListener('click', () => choosePokemon(match.id));
-        return option;
-    }));
-    dom.autocompleteList.classList.remove('hidden');
-    dom.input.setAttribute('aria-expanded', 'true');
-};
-
-const moveOption = (step) => {
-    const options = [...dom.autocompleteList.children];
-    if (!options.length) return;
-    activeOption = activeOption === -1 && step < 0
-        ? options.length - 1
-        : (activeOption + step + options.length) % options.length;
-    options.forEach((option, index) => {
-        option.classList.toggle('autocomplete-active', index === activeOption);
-        option.setAttribute('aria-selected', String(index === activeOption));
-    });
-    options[activeOption].scrollIntoView({ block: 'nearest' });
-    dom.input.setAttribute('aria-activedescendant', options[activeOption].id);
-};
-
-const debouncedSuggestions = debounce(updateSuggestions, 120);
-dom.input.addEventListener('input', () => {
-    updateSuggestions.cancelled = false;
-    debouncedSuggestions();
+setupSearch({
+    form: dom.form,
+    onChoose: renderPokemon,
+    onNotFound: (text) => showToast(t('notFound', { text, max: MAX_POKEMON }))
 });
-
-dom.input.addEventListener('keydown', (event) => {
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        event.preventDefault();
-        moveOption(event.key === 'ArrowDown' ? 1 : -1);
-    } else if (event.key === 'Enter' && activeOption > -1) {
-        event.preventDefault();
-        dom.autocompleteList.children[activeOption]?.click();
-    } else if (event.key === 'Escape' && dom.autocompleteList.children.length) {
-        event.preventDefault(); // Fecha a lista sem apagar o que foi digitado
-        closeSuggestions();
-    }
-});
-
-dom.form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const text = dom.input.value.trim();
-    if (!text) return;
-    await namesReady;
-    let id = resolveQuery(allPokemonNames, text);
-    if (!id && !/^#?\d+$/.test(text)) {
-        await remoteNamesReady;
-        id = resolveQuery(allPokemonNames, text);
-    }
-    if (id) {
-        choosePokemon(id);
-    } else {
-        closeSuggestions();
-        dom.input.select();
-        showToast(t('notFound', { text, max: MAX_POKEMON }));
-    }
-});
-
-document.addEventListener('click', (event) => {
-    if (!event.target.closest('.search-input-wrapper')) closeSuggestions();
-});
+setupCompare();
 
 /* ---------- Galeria ---------- */
 
@@ -326,7 +237,7 @@ dom.btnCloseDetail.addEventListener('click', () => dom.detailModal.close());
 
 // Navegadores sem suporte a closedby="any" (Safari): fecha ao clicar fora.
 if (!('closedBy' in HTMLDialogElement.prototype)) {
-    [dom.gridModal, dom.detailModal].forEach(dialog => dialog.addEventListener('click', (event) => {
+    [dom.gridModal, dom.detailModal, dom.compareModal].forEach(dialog => dialog.addEventListener('click', (event) => {
         if (event.target !== dialog) return;
         const rect = dialog.getBoundingClientRect();
         const inside = event.clientX >= rect.left && event.clientX <= rect.right &&

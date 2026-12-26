@@ -83,6 +83,23 @@ export const getTypeMultipliers = (types) => {
     return result;
 };
 
+/* ---------- Comparação ---------- */
+
+// Cada par é [chave do texto em i18n.js, nome do status nos dados].
+const statKeys = [
+    ['hp', 'hp'], ['attack', 'attack'], ['defense', 'defense'],
+    ['spAttack', 'special-attack'], ['spDefense', 'special-defense'], ['speed', 'speed']
+];
+
+export const compareStats = (leftStats, rightStats) => {
+    const valueOf = (stats, name) => stats.find(s => s.stat.name === name)?.base_stat || 0;
+    const rows = statKeys.map(([key, name]) => ({
+        key, left: valueOf(leftStats, name), right: valueOf(rightStats, name)
+    }));
+    const sum = (side) => rows.reduce((total, row) => total + row[side], 0);
+    return { rows, total: { left: sum('left'), right: sum('right') } };
+};
+
 /* ---------- Sprites ---------- */
 
 const SPRITES = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon';

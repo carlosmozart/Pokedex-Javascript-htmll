@@ -25,7 +25,7 @@ test('as três línguas têm as mesmas chaves e os mesmos valores a preencher', 
 
 test('toda chave usada no HTML e no JS existe', () => {
   const used = [...read('index.html').matchAll(/data-i18n(?:-\w+)?="(\w+)"/g)].map(m => m[1]);
-  for (const file of ['ui', 'main', 'utils', 'locations']) {
+  for (const file of ['ui', 'main', 'utils', 'locations', 'compare']) {
     for (const [, args] of read(`js/${file}.js`).matchAll(/\bt\(([^()]*)/g)) {
       const key = args.match(/^'(\w+)'/);
       if (key) used.push(key[1]);

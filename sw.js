@@ -8,6 +8,8 @@ const APP_SHELL = [
     './js/ui.js',
     './js/config.js',
     './js/i18n.js',
+    './js/search.js',
+    './js/compare.js',
     './js/locations.js',
     './js/state.js',
     './js/utils.js',

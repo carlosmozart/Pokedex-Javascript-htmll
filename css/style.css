@@ -493,6 +493,36 @@ button { touch-action: manipulation; }
 .detail-tags { display: flex; align-items: center; gap: 12px; }
 .detail-class { font-weight: 700; color: var(--text-muted); }
 
+/* ---------- Comparação ---------- */
+
+#btn-compare { align-self: center; }
+.compare-modal { width: min(680px, calc(100vw - 24px)); height: min(85vh, 820px); }
+.compare-body { display: grid; gap: 20px; margin-top: 16px; }
+.compare-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.compare-head { display: grid; justify-items: center; text-align: center; }
+.compare-head h3 { max-width: 100%; font-size: 1.2rem; overflow-wrap: anywhere; }
+.compare-image { width: 100%; height: 120px; object-fit: contain; image-rendering: pixelated; }
+.compare-image.is-3d { image-rendering: auto; }
+.compare-types { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
+.compare-types .pokemon-type-badge { padding: 4px 10px; font-size: 0.8rem; }
+.compare-stats { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.compare-stats th { width: 28%; padding: 6px 0; text-align: left; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
+.compare-stats td { padding: 6px 0 6px 10px; color: var(--text-muted); }
+.compare-stats .stat-wins { color: var(--text-color); font-weight: 800; }
+.stat-wins .stat-number::after { content: ' ▲'; font-size: 0.7em; }
+.stat-bar { display: block; height: 8px; border-radius: 4px; background: var(--surface-soft); overflow: hidden; }
+.stat-bar span { display: block; height: 100%; border-radius: 4px; }
+.compare-total { border-top: 1px solid var(--border); }
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 /* ---------- Efeitos e avisos ---------- */
 
 @keyframes popIn {

@@ -119,7 +119,12 @@ export const messages = {
         withRadar: 'com Poké Radar',
         duringSwarm: 'durante enxame',
         withGbaGame: 'com {game} no slot de GBA',
-        alolaForm: 'forma de Alola'
+        alolaForm: 'forma de Alola',
+        compare: 'Comparar',
+        compareWith: 'Comparar com…',
+        compareChoose: 'Escolher Pokémon para comparar',
+        comparePrompt: 'Busque acima um Pokémon para comparar com {name}.',
+        compareSame: 'Este é o próprio {name}. Escolha outro Pokémon para comparar.'
     },
     es: {
         gallery: 'Galería',
@@ -237,7 +242,12 @@ export const messages = {
         withRadar: 'con Poké Radar',
         duringSwarm: 'durante una aparición masiva',
         withGbaGame: 'con {game} en la ranura de GBA',
-        alolaForm: 'forma de Alola'
+        alolaForm: 'forma de Alola',
+        compare: 'Comparar',
+        compareWith: 'Comparar con…',
+        compareChoose: 'Elegir Pokémon para comparar',
+        comparePrompt: 'Busca arriba un Pokémon para compararlo con {name}.',
+        compareSame: 'Este es el propio {name}. Elige otro Pokémon para comparar.'
     },
     en: {
         gallery: 'Gallery',
@@ -355,7 +365,12 @@ export const messages = {
         withRadar: 'with the Poké Radar',
         duringSwarm: 'during a swarm',
         withGbaGame: 'with {game} in the GBA slot',
-        alolaForm: 'Alolan form'
+        alolaForm: 'Alolan form',
+        compare: 'Compare',
+        compareWith: 'Compare with…',
+        compareChoose: 'Choose a Pokémon to compare',
+        comparePrompt: 'Search above for a Pokémon to compare with {name}.',
+        compareSame: 'That is {name} itself. Choose another Pokémon to compare.'
     }
 };
 
