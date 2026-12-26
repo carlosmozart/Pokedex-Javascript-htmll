@@ -1,0 +1,24 @@
+# Roda os testes no GitHub a cada envio e a cada pull request.
+name: Testes
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch: # Permite rodar pelo botão na aba Actions
+
+permissions:
+  contents: read # Só lê o código
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Verificar a sintaxe
+        run: npm run check
+      - name: Rodar os testes
+        run: npm test

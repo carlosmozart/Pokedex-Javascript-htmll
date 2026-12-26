@@ -51,6 +51,8 @@ npm test
 npm run check
 ```
 
+O GitHub roda os dois comandos a cada envio, pelo arquivo `.github/workflows/testes.yml`.
+
 Para abrir localmente é preciso um servidor HTTP, porque módulos ES6 não carregam por `file://`:
 
 ```bash
