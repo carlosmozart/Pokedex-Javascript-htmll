@@ -69,11 +69,17 @@ export const saveTeam = (team) => {
     safeSetItem('pokedex-team', JSON.stringify(team));
 };
 
-export const toggleFavorite = (id) => {
-    if (state.favoriteList.includes(id)) {
-        state.favoriteList = state.favoriteList.filter(f => f !== id);
+// O Pokémon comum é guardado pelo número (25) e a forma, com o nome dela ('52-galar').
+const favoriteKey = ({ id, form }) => (form ? `${id}-${form}` : id);
+
+export const isFavorite = (pokemon) => state.favoriteList.includes(favoriteKey(pokemon));
+
+export const toggleFavorite = (pokemon) => {
+    const key = favoriteKey(pokemon);
+    if (isFavorite(pokemon)) {
+        state.favoriteList = state.favoriteList.filter(f => f !== key);
     } else {
-        state.favoriteList.push(id);
+        state.favoriteList.push(key);
     }
     safeSetItem('pokedex-favorites', JSON.stringify(state.favoriteList));
 };

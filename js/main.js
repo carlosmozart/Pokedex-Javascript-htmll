@@ -1,4 +1,4 @@
-import { state, saveAutoCry, saveLang, saveSpriteMode, saveTheme, toggleFavorite } from './state.js';
+import { isFavorite, state, saveAutoCry, saveLang, saveSpriteMode, saveTheme, toggleFavorite } from './state.js';
 import { formGenerations, generationsConfig, MAX_POKEMON } from './config.js';
 import { t, typeName, typeNames } from './i18n.js';
 import { allForms, namesReady, nameOf, remoteNamesReady, fetchAllTypes } from './api.js';
@@ -81,8 +81,8 @@ dom.btnShiny.addEventListener('click', () => {
 
 dom.btnFav.addEventListener('click', () => {
     if (!state.currentPokemonData) return;
-    toggleFavorite(state.currentPokemonData.id);
-    updateFavButton(state.currentPokemonData.id);
+    toggleFavorite(state.currentPokemonData);
+    updateFavButton(state.currentPokemonData);
 });
 
 dom.btnPrev.addEventListener('click', () => {
@@ -158,7 +158,7 @@ const createGridCard = ({ id, name, form, spriteId }) => {
 
     const number = document.createElement('span');
     number.className = 'grid-card-id';
-    number.textContent = `${formatNumber(id)}${!form && state.favoriteList.includes(id) ? ' ❤️' : ''}`;
+    number.textContent = `${formatNumber(id)}${isFavorite({ id, form }) ? ' ❤️' : ''}`;
 
     const image = document.createElement('img');
     image.crossOrigin = 'anonymous';
@@ -181,28 +181,30 @@ let typesById = {}; // Carregado ao abrir a galeria
 
 // Sem filtro, a galeria mostra as formas que estrearam na geração aberta. Com filtro,
 // também as dos Pokémon dela: "meowth" em Kanto acha o de Alola e o de Galar.
+// Em "Só favoritos", as formas favoritas de qualquer geração.
 const visibleForms = (filter, type) => {
     const gen = state.currentGenId;
     const { offset, limit } = generationsConfig[gen];
+    const onlyFavorites = dom.gridFavorites.checked;
     const debuted = ({ form }) => formGenerations[form] === gen;
     const named = normalizeQuery(filter) ? findForms(allForms, filter) : allForms;
-    if (named === allForms && !type) return allForms.filter(debuted);
+    if (named === allForms && !type && !onlyFavorites) return allForms.filter(debuted);
     return named.filter(entry => (!type || entry.types.includes(type)) &&
-        (debuted(entry) || (entry.id > offset && entry.id <= limit)));
+        (onlyFavorites ? isFavorite(entry) : debuted(entry) || (entry.id > offset && entry.id <= limit)));
 };
 
 const renderGrid = () => {
     const { offset, limit, region } = generationsConfig[state.currentGenId];
     const onlyFavorites = dom.gridFavorites.checked;
     const ids = onlyFavorites
-        ? [...state.favoriteList].sort((a, b) => a - b)
+        ? state.favoriteList.filter(Number.isInteger).sort((a, b) => a - b)
         : Array.from({ length: limit - offset }, (_, i) => offset + 1 + i);
     const query = normalizeQuery(dom.gridFilter.value);
     const type = dom.gridType.value;
     const visible = ids.map(id => ({ id, name: nameOf(id) }))
         .filter(({ id, name }) => (name || '').includes(query) || String(id) === query)
         .filter(({ id }) => !type || typesById[id]?.includes(type));
-    const forms = onlyFavorites ? [] : visibleForms(dom.gridFilter.value, type);
+    const forms = visibleForms(dom.gridFilter.value, type);
 
     dom.gridTitle.textContent = onlyFavorites ? t('favorites') : `${t('gallery')} · ${region}`;
     const content = visible.map(createGridCard);
@@ -215,7 +217,7 @@ const renderGrid = () => {
     if (!content.length) {
         const empty = document.createElement('p');
         empty.className = 'empty';
-        empty.textContent = onlyFavorites && !ids.length
+        empty.textContent = onlyFavorites && !state.favoriteList.length
             ? t('noFavorites')
             : t('noFilterResults');
         content.push(empty);

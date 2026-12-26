@@ -6,7 +6,7 @@ import {
   getTypeMultipliers, localEvolutionLinks, parseEvolutionLinks, resolveQuery, teamMatchups
 } from '../js/utils.js';
 import { localGenerationFor } from '../js/api.js';
-import { cleanTeam } from '../js/state.js';
+import { cleanTeam, isFavorite, state, toggleFavorite } from '../js/state.js';
 
 const species = id => ({ name: `pokemon-${id}`, url: `https://pokeapi.co/api/v2/pokemon-species/${id}/` });
 
@@ -119,4 +119,15 @@ test('cleanTeam descarta dados inválidos e limita a 6', () => {
   assert.deepEqual(cleanTeam([null, { id: '<b>' }, { id: 0 }, { id: 1026 }, { id: 52, form: 'galar' }, { id: 25 }]),
     [{ id: 52, form: 'galar' }, { id: 25, form: null }]);
   assert.equal(cleanTeam(Array.from({ length: 9 }, (_, i) => ({ id: i + 1 }))).length, 6);
+});
+
+test('favoritos separam a forma do Pokémon comum e aceitam a lista antiga', () => {
+  state.favoriteList = [25, 52]; // Lista salva antes das formas
+  assert.ok(isFavorite({ id: 52 }));
+  assert.ok(!isFavorite({ id: 52, form: 'galar' }));
+  toggleFavorite({ id: 52, form: 'galar' });
+  toggleFavorite({ id: 52, form: null });
+  assert.deepEqual(state.favoriteList, [25, '52-galar']);
+  toggleFavorite({ id: 52, form: 'galar' });
+  assert.deepEqual(state.favoriteList, [25]);
 });

@@ -1,4 +1,4 @@
-import { state } from './state.js';
+import { isFavorite, state } from './state.js';
 import { generationsConfig } from './config.js';
 import { getLocale, t, tForm, translatePage, typeName } from './i18n.js';
 import { formatGame, locationsByGeneration } from './locations.js';
@@ -112,11 +112,11 @@ export const updateSoundButton = () => {
     dom.soundToggle.setAttribute('aria-pressed', String(state.autoCry));
 };
 
-export const updateFavButton = (id) => {
-    const isFavorite = state.favoriteList.includes(id);
-    dom.btnFav.textContent = isFavorite ? '❤️' : '🤍';
-    dom.btnFav.title = t(isFavorite ? 'removeFavorite' : 'addFavorite');
-    dom.btnFav.setAttribute('aria-pressed', String(isFavorite));
+export const updateFavButton = (pokemon) => {
+    const favorite = isFavorite(pokemon);
+    dom.btnFav.textContent = favorite ? '❤️' : '🤍';
+    dom.btnFav.title = t(favorite ? 'removeFavorite' : 'addFavorite');
+    dom.btnFav.setAttribute('aria-pressed', String(favorite));
 };
 
 // Textos que não dependem do Pokémon aberto; o cartão é refeito por renderPokemon.
@@ -481,7 +481,7 @@ export const renderPokemon = async (id, { sound = true, form = null } = {}) => {
     updateTypes(types);
     updateFormPicker(data);
     updateSprite();
-    updateFavButton(data.id);
+    updateFavButton(data);
     updateNavButtons();
     renderStats(data.stats, types[0]);
     dom.matchupsContainer.innerHTML = matchupsHtml(types);
