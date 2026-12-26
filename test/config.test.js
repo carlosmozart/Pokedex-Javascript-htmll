@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generationsConfig, MAX_POKEMON } from '../js/config.js';
+import { generationsConfig, MAX_POKEMON, typeDefenses, typeTranslations } from '../js/config.js';
 
 test('as gerações cobrem os IDs sem sobreposição', () => {
   const generations = Object.values(generationsConfig);
@@ -11,10 +11,12 @@ test('as gerações cobrem os IDs sem sobreposição', () => {
   assert.equal(generations.at(-1).limit, MAX_POKEMON);
 });
 
-test('cada geração possui configuração de API', () => {
-  for (const generation of Object.values(generationsConfig)) {
-    assert.match(generation.apiVersion, /^generation-/);
-    assert.ok(generation.apiGame);
-    assert.ok(generation.limit > generation.offset);
+test('a tabela de tipos só cita tipos existentes', () => {
+  const types = Object.keys(typeTranslations);
+  assert.deepEqual(Object.keys(typeDefenses).sort(), [...types].sort());
+  for (const { weak, resist, immune } of Object.values(typeDefenses)) {
+    const all = [...weak, ...resist, ...immune];
+    assert.equal(new Set(all).size, all.length);
+    assert.ok(all.every(type => types.includes(type)));
   }
 });

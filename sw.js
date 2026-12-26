@@ -1,8 +1,9 @@
-const CACHE_NAME = 'pokedex-cache-v2';
-const ASSETS_TO_CACHE = [
+const CACHE_NAME = 'pokedex-cache-v3';
+const APP_SHELL = [
     './',
     './index.html',
     './css/style.css',
+    './js/theme.js',
     './js/main.js',
     './js/api.js',
     './js/ui.js',
@@ -10,66 +11,90 @@ const ASSETS_TO_CACHE = [
     './js/state.js',
     './js/utils.js',
     './manifest.json',
-    './data/shared/offline-manifest.json',
-    './images/miss.png'
+    './images/miss.png',
+    './favicons/favicon-16x16.png',
+    './data/gen7/pokedex.json',
+    './data/gen7/i18n/pt.json',
+    './data/gen7/pokemon/1.json'
 ];
-
-const expandOfflineManifest = manifest => Object.values(manifest.geracoes || {})
-    .flatMap(generation => Object.values(generation)
-        .flatMap(section => Object.entries(section.arquivos || {})
-            .flatMap(([directory, files]) => files.map(file => `./${directory}/${file}`))));
 
 self.addEventListener('install', event => {
     event.waitUntil(
         caches.open(CACHE_NAME)
-        .then(async cache => {
-            await cache.addAll(ASSETS_TO_CACHE);
-            const response = await fetch('./data/shared/offline-manifest.json');
-            const manifest = await response.json();
-            const offlineAssets = expandOfflineManifest(manifest);
-            // Cacheia apenas dados locais; imagens e sons grandes continuam sob demanda.
-            await cache.addAll(offlineAssets.filter(url => url.endsWith('.json')));
-        })
-    );
-});
-
-self.addEventListener('fetch', event => {
-    if (event.request.method !== 'GET') return;
-    // Only cache requests for same origin and static files (avoid caching data API aggressively if we don't want to)
-    if (event.request.url.includes('pokeapi.co')) return;
-
-    event.respondWith(
-        caches.match(event.request)
-        .then(response => {
-            // Se encontrar no cache, retorna. Senão, faz fetch normal.
-            return response || fetch(event.request).then(fetchRes => {
-                if (!fetchRes.ok) return fetchRes;
-                return caches.open(CACHE_NAME).then(cache => {
-                    cache.put(event.request, fetchRes.clone());
-                    return fetchRes;
-                });
-            });
-        }).catch(() => {
-            // Em caso de falha offline completa
-            const accept = event.request.headers.get('accept') || '';
-            if (accept.includes('text/html')) {
-                return caches.match('./index.html');
-            }
-        })
+            .then(cache => cache.addAll(APP_SHELL))
+            .then(() => self.skipWaiting())
     );
 });
 
 self.addEventListener('activate', event => {
-    const cacheWhitelist = [CACHE_NAME];
     event.waitUntil(
-        caches.keys().then(cacheNames => {
-            return Promise.all(
-                cacheNames.map(cacheName => {
-                    if (cacheWhitelist.indexOf(cacheName) === -1) {
-                        return caches.delete(cacheName);
-                    }
-                })
-            );
-        })
+        caches.keys()
+            .then(names => Promise.all(names.filter(name => name !== CACHE_NAME).map(name => caches.delete(name))))
+            .then(() => self.clients.claim())
     );
+});
+
+/* ---------- Base completa para uso offline ---------- */
+
+const listOfflineData = manifest => Object.values(manifest.geracoes || {})
+    .flatMap(generation => Object.values(generation))
+    .flatMap(section => Object.entries(section.arquivos || {}))
+    .flatMap(([directory, files]) => files.map(file => `./${directory}/${file}`))
+    // O app só usa estes JSON; mapas, guias e ginásios ficam de fora.
+    .filter(url => /\/(pokemon\/\d+|i18n\/(pt|en))\.json$/.test(url));
+
+const cacheOfflineData = async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const response = await fetch('./data/shared/offline-manifest.json');
+    if (!response.ok) return;
+    const saved = new Set((await cache.keys()).map(request => request.url));
+    const pending = listOfflineData(await response.json())
+        .filter(url => !saved.has(new URL(url, self.location).href));
+
+    // Em lotes pequenos; se a conexão cair, a próxima visita continua daqui.
+    for (let i = 0; i < pending.length; i += 20) {
+        await Promise.all(pending.slice(i, i + 20).map(url => cache.add(url).catch(() => {})));
+    }
+};
+
+let offlineDownload = null;
+self.addEventListener('message', event => {
+    if (event.data !== 'cache-offline-data') return;
+    offlineDownload ??= cacheOfflineData().catch(() => {}).finally(() => { offlineDownload = null; });
+    event.waitUntil(offlineDownload);
+});
+
+/* ---------- Requisições ---------- */
+
+const save = (request, response) => {
+    if (response.ok && response.status === 200) {
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).catch(() => {});
+    }
+    return response;
+};
+
+const cacheFirst = async request =>
+    (await caches.match(request)) || save(request, await fetch(request));
+
+// Garante que HTML, CSS e JS novos cheguem ao usuário sem trocar CACHE_NAME.
+const networkFirst = async request => {
+    try {
+        return save(request, await fetch(request));
+    } catch (error) {
+        const cached = await caches.match(request, { ignoreSearch: true }) ||
+            (request.mode === 'navigate' && await caches.match('./index.html'));
+        return cached || Response.error();
+    }
+};
+
+self.addEventListener('fetch', event => {
+    const { request } = event;
+    if (request.method !== 'GET' || request.headers.has('range')) return;
+    const url = new URL(request.url);
+    if (!url.protocol.startsWith('http')) return;
+
+    const isAppFile = url.origin === self.location.origin && !url.pathname.includes('/data/');
+    const isApi = url.hostname === 'pokeapi.co';
+    event.respondWith(isAppFile || isApi ? networkFirst(request) : cacheFirst(request));
 });

@@ -23,6 +23,8 @@ const safeSetItem = (key, value) => {
     }
 };
 
+const savedFavorites = safeGetJSON('pokedex-favorites', []);
+
 export const state = {
     searchPokemon: 1,
     currentGenId: 1,
@@ -30,7 +32,8 @@ export const state = {
     currentPokemonData: null,
     currentLang: safeGetItem('pokedex-lang', 'pt'),
     spriteMode: safeGetItem('pokedex-sprite-mode', 'classic'),
-    favoriteList: safeGetJSON('pokedex-favorites', [])
+    autoCry: safeGetItem('pokedex-auto-cry', 'on') === 'on',
+    favoriteList: Array.isArray(savedFavorites) ? savedFavorites : []
 };
 
 export const saveLang = (lang) => {
@@ -42,6 +45,13 @@ export const saveSpriteMode = (mode) => {
     state.spriteMode = mode;
     safeSetItem('pokedex-sprite-mode', mode);
 };
+
+export const saveAutoCry = (enabled) => {
+    state.autoCry = enabled;
+    safeSetItem('pokedex-auto-cry', enabled ? 'on' : 'off');
+};
+
+export const saveTheme = (theme) => safeSetItem('pokedex-theme', theme);
 
 export const toggleFavorite = (id) => {
     if (state.favoriteList.includes(id)) {

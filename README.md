@@ -4,12 +4,14 @@ Uma Pokédex web feita com HTML, CSS e JavaScript usando módulos ES6. O projeto
 
 ## Funcionalidades
 
-- Busca por nome ou número com autocomplete local.
+- Busca por nome (parcial, com ou sem acento) ou número, com sugestões navegáveis pelo teclado.
 - Modo clássico com sprites correspondentes à geração selecionada.
 - Modo 3D, sprites shiny, áudio e leitura por voz.
 - Dados locais traduzidos para as gerações 3–7.
 - Cache e suporte offline para a interface e dados JSON locais.
-- Favoritos persistidos no navegador.
+- Galeria por geração, com filtro e lista de favoritos salvos no navegador.
+- Link direto para cada Pokémon (por exemplo, `#25`).
+- Som automático que pode ser desligado.
 - Estatísticas, fraquezas, evoluções e golpes.
 - Tema claro/escuro e layout responsivo.
 
@@ -21,6 +23,8 @@ O código principal está organizado em módulos:
 - `js/state.js`: estado persistente da aplicação;
 - `js/ui.js`: renderização da interface;
 - `js/utils.js`: sprites, áudio e utilitários;
+- `js/config.js`: gerações, tipos e tabela de fraquezas;
+- `js/theme.js`: aplica o tema antes de a página aparecer;
 - `js/main.js`: eventos e inicialização;
 - `data/`: base local por geração;
 - `test/`: testes automatizados.
@@ -32,7 +36,13 @@ npm test
 npm run check
 ```
 
-O modo offline depende da instalação do Service Worker e pré-carrega os dados JSON locais. Dados que não existem na base local, como algumas gerações fora do intervalo 3–7, podem depender da PokéAPI.
+Para abrir localmente é preciso um servidor HTTP, porque módulos ES6 não carregam por `file://`:
+
+```bash
+python -m http.server 8000
+```
+
+O modo offline depende do Service Worker. A interface é salva na primeira visita e os dados das gerações 3–7 são baixados em segundo plano logo depois, exceto quando o navegador está em economia de dados. Os sprites ficam disponíveis offline depois de vistos; os sons precisam de internet. As gerações 8 e 9 e as descrições em espanhol dependem da PokéAPI.
 
 ## Demonstração
 

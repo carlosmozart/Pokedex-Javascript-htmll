@@ -1,121 +1,236 @@
-import { generationsConfig } from './config.js';
-import { state } from './state.js';
+import {
+    generationsConfig, itemTranslations, MAX_POKEMON, typeDefenses, typeTranslations
+} from './config.js';
 
-export const playCry = (data) => {
-    if (!data) return;
-    const audioUrl = (data.cries && data.cries.latest) ? data.cries.latest : `https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/${data.id}.ogg`;
-    const audio = new Audio(audioUrl);
-    audio.play().catch(() => {
-        if (data.cries && data.cries.legacy) {
-            const legacyAudio = new Audio(data.cries.legacy);
-            legacyAudio.play().catch(e => console.warn(`Cry indisponível: ${data.id}`));
-        } else {
-            console.warn(`Cry indisponível: ${data.id}`);
-        }
+/* ---------- Nomes e busca ---------- */
+
+const specialNames = {
+    'nidoran-f': 'Nidoran ♀', 'nidoran-m': 'Nidoran ♂', 'mr-mime': 'Mr. Mime', 'mime-jr': 'Mime Jr.',
+    'mr-rime': 'Mr. Rime', 'ho-oh': 'Ho-Oh', 'porygon-z': 'Porygon-Z', 'type-null': 'Type: Null',
+    'jangmo-o': 'Jangmo-o', 'hakamo-o': 'Hakamo-o', 'kommo-o': 'Kommo-o',
+    'wo-chien': 'Wo-Chien', 'chien-pao': 'Chien-Pao', 'ting-lu': 'Ting-Lu', 'chi-yu': 'Chi-Yu'
+};
+
+// Na base local estes nomes trazem a forma padrão junto ("deoxys-normal").
+const speciesWithForm = new Set([
+    'deoxys', 'wormadam', 'giratina', 'shaymin', 'basculin', 'darmanitan', 'frillish', 'jellicent',
+    'tornadus', 'thundurus', 'landorus', 'keldeo', 'meloetta', 'pyroar', 'meowstic', 'aegislash',
+    'pumpkaboo', 'gourgeist', 'zygarde', 'oricorio', 'lycanroc', 'wishiwashi', 'minior', 'mimikyu'
+]);
+
+export const humanize = (slug) => String(slug ?? '')
+    .split('-')
+    .filter(Boolean)
+    .map(word => word[0].toUpperCase() + word.slice(1))
+    .join(' ');
+
+export const formatPokemonName = (name) => {
+    const slug = String(name ?? '').toLowerCase();
+    if (specialNames[slug]) return specialNames[slug];
+    const base = slug.split('-')[0];
+    return humanize(speciesWithForm.has(base) ? base : slug);
+};
+
+export const formatNumber = (id) => `#${String(id).padStart(3, '0')}`;
+
+// "Mr. Mime", "mr mime" e "MR-MIME" viram a mesma chave.
+export const normalizeQuery = (text) => String(text ?? '')
+    .toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/♀/g, '-f').replace(/♂/g, '-m')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+export const findPokemon = (list, text, max = 10) => {
+    const query = normalizeQuery(text);
+    if (!query) return [];
+    if (/^\d+$/.test(query)) {
+        const number = String(Number(query));
+        return list.filter(p => String(p.id).startsWith(number)).slice(0, max);
+    }
+    const starts = list.filter(p => p.name.startsWith(query));
+    const contains = list.filter(p => !p.name.startsWith(query) && p.name.includes(query));
+    return [...starts, ...contains].slice(0, max);
+};
+
+export const resolveQuery = (list, text) => {
+    const query = normalizeQuery(text);
+    if (/^\d+$/.test(query)) {
+        const id = Number(query);
+        return id >= 1 && id <= MAX_POKEMON ? id : null;
+    }
+    const exact = list.find(p => p.name === query);
+    return (exact || findPokemon(list, query, 1)[0])?.id ?? null;
+};
+
+export const generationOf = (id) => Number(
+    Object.keys(generationsConfig).find(gen => id <= generationsConfig[gen].limit)
+);
+
+/* ---------- Tipos ---------- */
+
+export const getTypeMultipliers = (types) => {
+    const result = {};
+    Object.keys(typeTranslations).forEach(attacker => {
+        result[attacker] = types.reduce((total, defender) => {
+            const table = typeDefenses[defender];
+            if (!table) return total;
+            if (table.immune.includes(attacker)) return 0;
+            if (table.weak.includes(attacker)) return total * 2;
+            if (table.resist.includes(attacker)) return total * 0.5;
+            return total;
+        }, 1);
     });
+    return result;
 };
 
-export const getPokemonSprite = (data, shiny) => {
-    let spriteUrl = null;
-    if (state.spriteMode === '3d' && data.sprites.other && data.sprites.other.showdown) {
-        spriteUrl = shiny ? data.sprites.other.showdown.front_shiny : data.sprites.other.showdown.front_default;
-    } 
-    
-    // Se for modo clássico (2D), tenta pegar a gen específica selecionada
-    if (!spriteUrl && state.spriteMode === 'classic') {
-        const genMap = {
-            1: ['generation-i', 'yellow'],
-            2: ['generation-ii', 'crystal'],
-            3: ['generation-iii', 'emerald'],
-            4: ['generation-iv', 'platinum'],
-            5: ['generation-v', 'black-white'],
-            6: ['generation-vi', 'omegaruby-alphasapphire'],
-            7: ['generation-vii', 'ultra-sun-ultra-moon'],
-            8: ['generation-viii', 'icons'] // Note: Gen 8 has limited 2D sprites in API
-        };
-        
-        const genInfo = genMap[state.currentGenId];
-        if (genInfo && data.sprites?.versions && data.sprites.versions[genInfo[0]] && data.sprites.versions[genInfo[0]][genInfo[1]]) {
-            const versionSprites = data.sprites.versions[genInfo[0]][genInfo[1]];
-            
-            if (shiny) {
-                spriteUrl = versionSprites.front_shiny_transparent || versionSprites.front_shiny;
-            } else {
-                spriteUrl = versionSprites.front_transparent || versionSprites.front_default;
-            }
-        }
-    }
+/* ---------- Sprites ---------- */
 
-    // Fallback normal caso o sprite 2D/3D não exista (ex: Pokémon mais novo que a geração selecionada)
-    if (!spriteUrl) {
-        spriteUrl = shiny ? data.sprites.front_shiny : data.sprites.front_default;
-    }
+const SPRITES = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon';
 
-    // Fallback final para official-artwork
-    if (!spriteUrl) {
-        if (data.sprites.other && data.sprites.other['official-artwork']) {
-            spriteUrl = shiny ? 
-                (data.sprites.other['official-artwork'].front_shiny || data.sprites.front_shiny) :
-                (data.sprites.other['official-artwork'].front_default || data.sprites.front_default);
-        } else {
-            spriteUrl = data.sprites.front_default;
-        }
-    }
-    return spriteUrl;
+const classicSprites = {
+    1: { normal: 'generation-i/yellow/transparent' }, // Shiny só existe a partir da geração II
+    2: { normal: 'generation-ii/crystal/transparent', shiny: 'generation-ii/crystal/transparent/shiny' },
+    3: { normal: 'generation-iii/emerald', shiny: 'generation-iii/emerald/shiny' },
+    4: { normal: 'generation-iv/platinum', shiny: 'generation-iv/platinum/shiny' },
+    5: { normal: 'generation-v/black-white', shiny: 'generation-v/black-white/shiny' },
+    6: { normal: 'generation-vi/x-y', shiny: 'generation-vi/x-y/shiny' }
 };
+
+export const defaultSprite = (id) => `${SPRITES}/${id}.png`;
+
+// Lista de URLs em ordem de preferência; setSprite tenta a próxima quando uma falha.
+export const getSpriteCandidates = (id, { shiny = false, mode = 'classic', gen = 9 } = {}) => {
+    const variant = shiny ? 'shiny/' : '';
+    const candidates = [];
+    if (mode === '3d') {
+        candidates.push(`${SPRITES}/other/showdown/${variant}${id}.gif`);
+    } else if (classicSprites[gen] && id <= generationsConfig[gen].limit) {
+        const directory = classicSprites[gen][shiny ? 'shiny' : 'normal'];
+        if (directory) candidates.push(`${SPRITES}/versions/${directory}/${id}.png`);
+    }
+    candidates.push(`${SPRITES}/${variant}${id}.png`);
+    candidates.push(`${SPRITES}/other/official-artwork/${variant}${id}.png`);
+    return candidates;
+};
+
+export const setSprite = (img, candidates) => {
+    const queue = [...candidates, './images/miss.png'];
+    const next = () => {
+        const url = queue.shift();
+        if (url) img.src = url;
+        else img.onerror = null;
+    };
+    img.onerror = next;
+    next();
+};
+
+/* ---------- Áudio ---------- */
+
+let currentCry = null;
+
+export const stopCry = () => {
+    currentCry?.pause();
+    currentCry = null;
+};
+
+export const playCry = async (data) => {
+    if (!data) return false;
+    stopCry();
+    const base = 'https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon';
+    const urls = [data.cries?.latest || `${base}/latest/${data.id}.ogg`, data.cries?.legacy].filter(Boolean);
+    for (const url of urls) {
+        const audio = new Audio(url);
+        audio.volume = 0.4;
+        currentCry = audio;
+        try {
+            await audio.play();
+            return true;
+        } catch (e) {
+            // Outro som começou no meio do caminho: não toca o antigo por cima.
+            if (currentCry !== audio) return true;
+        }
+    }
+    return false;
+};
+
+/* ---------- Evoluções ---------- */
+
+const itemName = (slug) => itemTranslations[slug] || humanize(slug);
+
+// Recebe o formato da base local (gatilho, nivel, item...) e devolve um texto curto.
+export const describeEvolution = (link) => {
+    if (link.gatilho === 'use-item' && link.item) {
+        const gender = link.genero ? ` (${Number(link.genero) === 1 ? 'fêmea' : 'macho'})` : '';
+        return `Usar ${itemName(link.item)}${gender}`;
+    }
+    if (link.gatilho === 'trade') {
+        if (link.itemSegurado) return `Troca segurando ${itemName(link.itemSegurado)}`;
+        if (link.troca) return `Troca por ${formatPokemonName(link.troca)}`;
+        return 'Troca';
+    }
+    if (link.gatilho === 'shed') return 'Nv. 20 com vaga na equipe';
+
+    const details = [];
+    if (link.nivel) details.push(`Nível ${link.nivel}`);
+    if (link.felicidade) details.push('Amizade alta');
+    if (link.beleza) details.push('Beleza alta');
+    if (link.golpeConhecido) details.push(`Sabendo ${humanize(link.golpeConhecido)}`);
+    if (link.itemSegurado) details.push(`Segurando ${itemName(link.itemSegurado)}`);
+    if (link.local) details.push(`Em ${humanize(link.local)}`);
+    if (link.naEquipe) details.push(`Com ${formatPokemonName(link.naEquipe)} na equipe`);
+    if (link.genero) details.push(Number(link.genero) === 1 ? 'fêmea' : 'macho');
+    if (link.statsRelativos !== undefined && link.statsRelativos !== null) {
+        details.push({ '1': 'Ataque > Defesa', '-1': 'Ataque < Defesa', '0': 'Ataque = Defesa' }[link.statsRelativos]);
+    }
+    if (link.turno) details.push({ day: 'de dia', night: 'à noite', dusk: 'ao entardecer' }[link.turno] || link.turno);
+    return details.join(', ') || (link.gatilho && link.gatilho !== 'level-up' ? humanize(link.gatilho) : 'Condição especial');
+};
+
+const idFromUrl = (url) => Number(url.split('/').filter(Boolean).pop());
 
 export const parseEvolutionLinks = (node) => {
-    let links = [];
-    if (!node || !node.evolves_to || node.evolves_to.length === 0) return links;
-
-    const fromParts = node.species.url.split('/');
-    const fromId = parseInt(fromParts[fromParts.length - 2]);
-    const fromName = node.species.name;
-
-    node.evolves_to.forEach(evo => {
-        const toParts = evo.species.url.split('/');
-        const toId = parseInt(toParts[toParts.length - 2]);
-        const toName = evo.species.name;
-        
-        let methodDesc = "Level up";
-        if (evo.evolution_details && evo.evolution_details.length > 0) {
-            const details = evo.evolution_details[0];
-            if (details.trigger.name === 'use-item' && details.item) {
-                methodDesc = `Item: ${details.item.name}`;
-            } else if (details.trigger.name === 'trade') {
-                methodDesc = `Trade`;
-                if (details.held_item) methodDesc += ` w/ ${details.held_item.name}`;
-            } else if (details.min_level) {
-                methodDesc = `Level ${details.min_level}`;
-            } else if (details.min_happiness) {
-                methodDesc = `Happiness`;
-            } else if (details.location) {
-                methodDesc = `Location: ${details.location.name}`;
-            } else {
-                methodDesc = details.trigger.name.replace('-', ' ');
-            }
-        }
-
-        links.push({
-            fromId, fromName,
-            toId, toName,
-            method: methodDesc
-        });
-        
-        links = links.concat(parseEvolutionLinks(evo));
+    if (!node?.evolves_to?.length) return [];
+    return node.evolves_to.flatMap(evo => {
+        const details = evo.evolution_details?.[0] || {};
+        return [{
+            fromId: idFromUrl(node.species.url), fromName: node.species.name,
+            toId: idFromUrl(evo.species.url), toName: evo.species.name,
+            method: describeEvolution({
+                gatilho: details.trigger?.name,
+                nivel: details.min_level,
+                item: details.item?.name,
+                itemSegurado: details.held_item?.name,
+                felicidade: details.min_happiness,
+                beleza: details.min_beauty,
+                golpeConhecido: details.known_move?.name,
+                local: details.location?.name,
+                naEquipe: details.party_species?.name,
+                troca: details.trade_species?.name,
+                genero: details.gender,
+                statsRelativos: details.relative_physical_stats,
+                turno: details.time_of_day
+            })
+        }, ...parseEvolutionLinks(evo)];
     });
+};
 
-    return links;
+// A base repete a mesma evolução quando ela vale para mais de uma forma.
+export const localEvolutionLinks = (evolutions) => {
+    const seen = new Set();
+    return (evolutions || []).flatMap(link => {
+        const method = describeEvolution(link);
+        const key = `${link.de}-${link.para}-${method}`;
+        if (seen.has(key)) return [];
+        seen.add(key);
+        return [{ fromId: link.de, toId: link.para, method }];
+    });
 };
 
 export const debounce = (func, wait) => {
     let timeout;
-    return function executedFunction(...args) {
-        const later = () => {
-            clearTimeout(timeout);
-            func(...args);
-        };
+    return (...args) => {
         clearTimeout(timeout);
-        timeout = setTimeout(later, wait);
+        timeout = setTimeout(() => func(...args), wait);
     };
 };

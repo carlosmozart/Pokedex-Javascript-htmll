@@ -1,256 +1,135 @@
 import { state } from './state.js';
+import { generationsConfig, MAX_LOCAL_POKEMON } from './config.js';
 
-export const pokemonCache = new Map();
+const API = 'https://pokeapi.co/api/v2';
+const cache = new Map();
+
 export let allPokemonNames = [];
+export const nameOf = (id) => allPokemonNames.find(p => p.id === Number(id))?.name;
 
-const readJson = async (response) => {
-    if (!response || !response.ok) return null;
-    try { return await response.json(); } catch (error) { return null; }
-};
-
-const safeSessionGet = (key) => {
-    try { return sessionStorage.getItem(key); } catch (e) { return null; }
-};
-
-const safeSessionSet = (key, value) => {
-    try { sessionStorage.setItem(key, value); } catch (e) {}
-};
-
-export const fetchWithCache = async (url, cacheKey) => {
-    if (pokemonCache.has(cacheKey)) return pokemonCache.get(cacheKey);
-    
-    const sessionData = safeSessionGet(cacheKey);
-    if (sessionData) {
-        try {
-            const parsed = JSON.parse(sessionData);
-            pokemonCache.set(cacheKey, parsed);
-            return parsed;
-        } catch(e) {}
+// Guarda a promise, então pedidos simultâneos à mesma URL viram um só.
+// Falhas saem do cache para que uma nova tentativa possa dar certo.
+export const fetchJson = (url) => {
+    if (!cache.has(url)) {
+        const request = fetch(url)
+            .then(response => (response.ok ? response.json() : null))
+            .catch(() => null)
+            .then(data => {
+                if (data === null) cache.delete(url);
+                return data;
+            });
+        cache.set(url, request);
     }
-
-    try {
-        const response = await fetch(url);
-        if (!response.ok) throw new Error('Not found');
-        const data = await readJson(response);
-        if (!data) return null;
-        pokemonCache.set(cacheKey, data);
-        safeSessionSet(cacheKey, JSON.stringify(data));
-        return data;
-    } catch (error) {
-        return null;
-    }
+    return cache.get(url);
 };
 
-const adaptLocalToPokeAPI = (local) => {
-    const spriteVersions = {
-        'generation-i': { 'red-blue': 'red-blue', yellow: 'yellow' },
-        'generation-ii': { crystal: 'crystal' },
-        'generation-iii': { emerald: 'emerald' },
-        'generation-iv': { platinum: 'platinum' },
-        'generation-v': { 'black-white': 'black-white' },
-        'generation-vi': { 'omegaruby-alphasapphire': 'omegaruby-alphasapphire' },
-        'generation-vii': { 'ultra-sun-ultra-moon': 'ultra-sun-ultra-moon' },
-        'generation-viii': { icons: 'icons' }
-    };
-    const versions = {};
-    Object.entries(spriteVersions).forEach(([generation, games]) => {
-        versions[generation] = {};
-        Object.entries(games).forEach(([game, directory]) => {
-            const base = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/${generation}/${directory}`;
-            versions[generation][game] = {
-                front_default: `${base}/${local.id}.png`,
-                front_shiny: `${base}/shiny/${local.id}.png`,
-                front_transparent: `${base}/${local.id}.png`,
-                front_shiny_transparent: `${base}/shiny/${local.id}.png`
-            };
-        });
-    });
+// A base local cobre as gerações 3–7: usa a selecionada quando ela contém o
+// Pokémon, ou a primeira que o contenha.
+export const localGenerationFor = (id, selectedGen) => {
+    if (id > MAX_LOCAL_POKEMON) return null;
+    let gen = selectedGen < 3 || selectedGen > 7 ? 7 : selectedGen;
+    while (gen < 7 && id > generationsConfig[gen].limit) gen++;
+    return gen;
+};
 
+const adaptLocalPokemon = (local, gen) => {
+    const stats = local.stats || {};
     return {
         id: local.id,
         name: local.nome,
         height: local.altura,
         weight: local.peso,
-        types: (local.tipos || []).map(t => ({ type: { name: t } })),
-        stats: [
-            { base_stat: local.stats ? local.stats.hp : 0, stat: { name: 'hp' } },
-            { base_stat: local.stats ? local.stats.attack : 0, stat: { name: 'attack' } },
-            { base_stat: local.stats ? local.stats.defense : 0, stat: { name: 'defense' } },
-            { base_stat: local.stats ? local.stats["special-attack"] : 0, stat: { name: 'special-attack' } },
-            { base_stat: local.stats ? local.stats["special-defense"] : 0, stat: { name: 'special-defense' } },
-            { base_stat: local.stats ? local.stats.speed : 0, stat: { name: 'speed' } }
-        ],
+        types: (local.tipos || []).map(name => ({ type: { name } })),
+        stats: ['hp', 'attack', 'defense', 'special-attack', 'special-defense', 'speed']
+            .map(name => ({ base_stat: stats[name] || 0, stat: { name } })),
         abilities: (local.habilidades || []).map(h => ({ is_hidden: h.oculta, ability: { name: h.nome } })),
         cries: local.cries || null,
-        sprites: { 
-            front_default: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${local.id}.png`,
-            front_shiny: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/${local.id}.png`,
-            versions,
-            other: {
-                showdown: {
-                    front_default: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/${local.id}.gif`,
-                    front_shiny: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/shiny/${local.id}.gif`
-                },
-                'official-artwork': {
-                    front_default: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${local.id}.png`,
-                    front_shiny: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/${local.id}.png`
-                }
-            }
-        },
-        _isLocal: true,
-        _localEvolutions: local.evolucoes || [],
-        _rawLocal: local
+        localEvolutions: local.evolucoes || [],
+        movesByVersion: local.golpes || {},
+        gen
     };
 };
 
-const adaptLocalToPokeAPISpecies = (local, translatedDesc) => {
-    const desc = translatedDesc || local.descricao || "Descrição indisponível.";
-    return {
-        color: { name: local.tipos && local.tipos[0] ? local.tipos[0] : 'normal' },
-        genera: [
-            { genus: local.categoria || 'Pokémon', language: { name: 'pt-BR' } },
-            { genus: local.categoria || 'Pokémon', language: { name: 'en' } }
-        ],
-        flavor_text_entries: [
-            { flavor_text: desc, language: { name: 'pt-BR' } },
-            { flavor_text: desc, language: { name: 'en' } }
-        ]
-    };
+const adaptApiMoves = (moves) => {
+    const list = (moves || []).flatMap(({ move, version_group_details: details }) => {
+        const latest = details?.at(-1);
+        return latest ? [{ n: move.name, m: latest.move_learn_method.name, l: latest.level_learned_at }] : [];
+    });
+    return list.length ? { 'versão mais recente': list } : {};
 };
 
-export const fetchTranslations = async (lang, genId) => {
-    const cacheKey = `i18n_${lang}_g${genId}`;
-    const cached = safeSessionGet(cacheKey);
-    if (cached) {
-        try {
-            return JSON.parse(cached);
-        } catch(e) {}
+const pickByLang = (entries, languages) => {
+    for (const lang of languages) {
+        const found = entries?.find(entry => entry.language?.name === lang);
+        if (found) return found;
     }
-    
-    try {
-        const response = await fetch(`./data/gen${genId}/i18n/${lang}.json`);
-        if (response.ok) {
-            const data = await readJson(response);
-            if (!data) return null;
-            safeSessionSet(cacheKey, JSON.stringify(data));
-            return data;
-        }
-    } catch (e) {}
     return null;
 };
 
-const resolvePokemonId = (pokemon) => {
-    if (typeof pokemon === 'number') return pokemon;
-    if (!isNaN(parseInt(pokemon))) return parseInt(pokemon);
-    const found = allPokemonNames.find(p => p.name === pokemon.toLowerCase());
-    return found ? found.id : null;
+const apiLanguages = { pt: ['pt-br', 'pt-BR', 'es', 'en'], es: ['es', 'en'], en: ['en'] };
+
+const textFromApi = async (id, lang) => {
+    const species = await fetchJson(`${API}/pokemon-species/${id}`);
+    if (!species) return null;
+    const languages = apiLanguages[lang] || apiLanguages.en;
+    return {
+        genus: pickByLang(species.genera, languages)?.genus,
+        description: pickByLang(species.flavor_text_entries, languages)?.flavor_text.replace(/[\n\f\r]+/g, ' '),
+        evolutionUrl: species.evolution_chain?.url
+    };
 };
 
-export const fetchPokemonData = async (pokemon) => {
-    const id = resolvePokemonId(pokemon);
-    if (id && id <= 807) {
-        let targetGen = state.currentGenId;
-        if (targetGen < 3 || targetGen > 7) targetGen = 7;
-        
-        const cacheKey = `local_poke_v3_${id}_g${targetGen}`;
-        const cached = safeSessionGet(cacheKey);
-        if (cached) {
-            try {
-                return JSON.parse(cached);
-            } catch(e) {}
-        }
-        
-        try {
-            const response = await fetch(`./data/gen${targetGen}/pokemon/${id}.json`);
-            if (response.ok) {
-                const rawLocal = await readJson(response);
-                if (!rawLocal || !rawLocal.id || !rawLocal.nome) throw new Error('Dados locais inválidos');
-                const adapted = adaptLocalToPokeAPI(rawLocal);
-                safeSessionSet(cacheKey, JSON.stringify(adapted));
-                return adapted;
-            }
-        } catch (e) {
-            console.warn("Failed to fetch local pokemon data", e);
+export const fetchPokemonData = async (id) => {
+    const gen = localGenerationFor(id, state.currentGenId);
+    if (gen) {
+        const local = await fetchJson(`./data/gen${gen}/pokemon/${id}.json`);
+        if (local?.id && local.nome) return adaptLocalPokemon(local, gen);
+    }
+    const data = await fetchJson(`${API}/pokemon/${id}`);
+    if (!data) return null;
+    return { ...data, name: data.species?.name || data.name, movesByVersion: adaptApiMoves(data.moves) };
+};
+
+export const fetchPokemonText = async (id) => {
+    const lang = state.currentLang;
+    const gen = localGenerationFor(id, state.currentGenId);
+
+    // A base local só tem português e inglês; espanhol vem da PokéAPI.
+    if (gen && lang === 'es') {
+        const spanish = await textFromApi(id, lang);
+        if (spanish?.description) return spanish;
+    }
+    if (gen) {
+        const [local, i18n] = await Promise.all([
+            fetchJson(`./data/gen${gen}/pokemon/${id}.json`),
+            fetchJson(`./data/gen${gen}/i18n/${lang === 'pt' ? 'pt' : 'en'}.json`)
+        ]);
+        if (local) {
+            return {
+                genus: i18n?.genera?.[local.categoria] || local.categoria,
+                description: i18n?.pokedex?.[id] || local.descricao
+            };
         }
     }
-    return fetchWithCache(`https://pokeapi.co/api/v2/pokemon/${pokemon}`, `poke_${pokemon}`);
+    return textFromApi(id, lang);
 };
 
-export const fetchSpeciesData = async (pokemon) => {
-    const id = resolvePokemonId(pokemon);
-    if (id && id <= 807) {
-        let targetGen = state.currentGenId;
-        if (targetGen < 3 || targetGen > 7) targetGen = 7;
-        
-        const cacheKey = `local_spec_v3_${id}_g${targetGen}_${state.currentLang}`;
-        const cached = safeSessionGet(cacheKey);
-        if (cached) {
-            try {
-                return JSON.parse(cached);
-            } catch(e) {}
-        }
-        
-        try {
-            const response = await fetch(`./data/gen${targetGen}/pokemon/${id}.json`);
-            if (response.ok) {
-                const rawLocal = await readJson(response);
-                if (!rawLocal || !rawLocal.id || !rawLocal.nome) throw new Error('Dados locais inválidos');
-                
-                let translatedDesc = null;
-                const i18n = await fetchTranslations(state.currentLang, targetGen);
-                if (i18n && i18n.pokedex && i18n.pokedex[id]) {
-                    translatedDesc = i18n.pokedex[id];
-                }
-                
-                const adapted = adaptLocalToPokeAPISpecies(rawLocal, translatedDesc);
-                safeSessionSet(cacheKey, JSON.stringify(adapted));
-                return adapted;
-            }
-        } catch (e) {
-            console.warn("Failed to fetch local species data", e);
-        }
-    }
-    return fetchWithCache(`https://pokeapi.co/api/v2/pokemon-species/${pokemon}`, `spec_${pokemon}`);
+export let remoteNamesReady = Promise.resolve();
+
+const loadAllPokemon = async () => {
+    // O arquivo da geração 7 já traz todos os nomes de 1 a 807.
+    const local = await fetchJson('./data/gen7/pokedex.json');
+    const localNames = (Array.isArray(local) ? local : []).map(p => ({ id: p.id, name: p.nome.toLowerCase() }));
+    allPokemonNames = localNames;
+
+    // Os demais nomes chegam em segundo plano, sem atrasar a busca.
+    remoteNamesReady = fetchJson(`${API}/pokemon-species?offset=${MAX_LOCAL_POKEMON}&limit=300`).then(remote => {
+        const remoteNames = (remote?.results || []).map(p => ({
+            id: Number(p.url.split('/').filter(Boolean).pop()),
+            name: p.name
+        }));
+        allPokemonNames = [...localNames, ...remoteNames];
+    });
 };
 
-export const fetchTypeData = (type) => fetchWithCache(`https://pokeapi.co/api/v2/type/${type}`, `type_${type}`);
-
-export const loadAllPokemon = async () => {
-    try {
-        const cachedNames = safeSessionGet('all_pokemon_names');
-        if (cachedNames) {
-            try {
-                allPokemonNames = JSON.parse(cachedNames);
-                return;
-            } catch(e) {}
-        }
-
-        // A base local contém os nomes e IDs das gerações 3–7. Isso evita uma
-        // requisição inicial pesada à PokéAPI e mantém o autocomplete offline.
-        const generationResults = await Promise.all(
-            [3, 4, 5, 6, 7].map(async genId => {
-                const response = await fetch(`./data/gen${genId}/pokedex.json`);
-                if (!response.ok) throw new Error(`Arquivo local da geração ${genId} indisponível`);
-                const data = await readJson(response);
-                if (!Array.isArray(data)) throw new Error(`Dados locais da geração ${genId} inválidos`);
-                return data;
-            })
-        );
-
-        const namesById = new Map();
-        generationResults.flat().forEach(pokemon => {
-            if (pokemon && Number.isInteger(pokemon.id) && pokemon.nome) {
-                namesById.set(pokemon.id, {
-                    id: pokemon.id,
-                    name: String(pokemon.nome).toLowerCase()
-                });
-            }
-        });
-
-        allPokemonNames = [...namesById.values()].sort((a, b) => a.id - b.id);
-        if (allPokemonNames.length === 0) throw new Error('Nenhum nome local encontrado');
-        safeSessionSet('all_pokemon_names', JSON.stringify(allPokemonNames));
-    } catch (error) {
-        console.error("Erro ao carregar lista de nomes", error);
-    }
-};
+export const namesReady = typeof window === 'undefined' ? Promise.resolve() : loadAllPokemon();
