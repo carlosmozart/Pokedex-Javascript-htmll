@@ -1,10 +1,10 @@
 import { state } from './state.js';
 import { generationsConfig } from './config.js';
-import { getLocale, t, translatePage, typeName } from './i18n.js';
+import { getLocale, t, tForm, translatePage, typeName } from './i18n.js';
 import { formatGame, groupLocations } from './locations.js';
 import {
     defaultSprite, formatNumber, formatPokemonName, generationOf, getSpriteCandidates,
-    getTypeMultipliers, humanize, localEvolutionLinks, parseEvolutionLinks, playCry, setSprite, stopCry
+    formEvolutionGroups, getTypeMultipliers, humanize, localEvolutionLinks, parseEvolutionLinks, playCry, setSprite, stopCry
 } from './utils.js';
 import {
     fetchDetails, fetchJson, fetchPokemonData, fetchPokemonText, LATEST_VERSION, nameOf, namesReady
@@ -208,15 +208,36 @@ export const matchupsHtml = (types) => {
         </section>`).join('');
 };
 
-const evolutionButton = (id, name) => `
+const evolutionButton = (id, name, form, sprite) => `
     <button type="button" class="evo-item" data-id="${id}">
-        <img src="${defaultSprite(id)}" alt="" class="evo-img" width="72" height="72" loading="lazy" crossorigin="anonymous">
+        <img src="${defaultSprite(sprite || id)}" alt="" class="evo-img" width="72" height="72" loading="lazy" crossorigin="anonymous">
         <span class="evo-name">${escapeHtml(formatPokemonName(name || nameOf(id) || `pokémon ${id}`))}</span>
+        ${form ? `<span class="evo-form">${escapeHtml(tForm(form))}</span>` : ''}
     </button>`;
+
+const evolutionCard = (link) => `
+    <div class="evolution-card">
+        ${evolutionButton(link.fromId, link.fromName, link.fromForm, link.fromSprite)}
+        <div class="evolution-method"><span aria-hidden="true">➔</span>${escapeHtml(link.method)}</div>
+        ${evolutionButton(link.toId, link.toName, link.toForm, link.toSprite)}
+    </div>`;
 
 const renderEvolutions = async (data, evolutionUrl, requestId) => {
     const container = dom.evolutionContainer;
     let links = [];
+
+    // As bases por geração e a PokéAPI misturam as formas; este arquivo as separa.
+    const chains = await fetchJson('./data/shared/form-evolutions.json');
+    if (requestId !== renderRequestId) return;
+    const groups = formEvolutionGroups(chains, data.id);
+    if (groups) {
+        container.innerHTML = groups.map(({ region, links: groupLinks }) => {
+            const title = region ? t('regionalForm', { region: tForm(region) }) : t('commonForm');
+            const heading = groups.length > 1 || region ? `<h3 class="section-title">${escapeHtml(title)}</h3>` : '';
+            return heading + groupLinks.map(evolutionCard).join('');
+        }).join('');
+        return;
+    }
 
     if (data.localEvolutions) {
         await namesReady;
@@ -233,12 +254,9 @@ const renderEvolutions = async (data, evolutionUrl, requestId) => {
     }
     if (requestId !== renderRequestId) return;
 
-    container.innerHTML = links.length ? links.map(link => `
-        <div class="evolution-card">
-            ${evolutionButton(link.fromId, link.fromName)}
-            <div class="evolution-method"><span aria-hidden="true">➔</span>${escapeHtml(link.method)}</div>
-            ${evolutionButton(link.toId, link.toName)}
-        </div>`).join('') : `<p class="empty">${t('noEvolution')}</p>`;
+    container.innerHTML = links.length
+        ? links.map(evolutionCard).join('')
+        : `<p class="empty">${t('noEvolution')}</p>`;
 };
 
 const moveButton = (name) => `

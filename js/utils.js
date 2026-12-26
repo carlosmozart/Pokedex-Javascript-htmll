@@ -176,11 +176,29 @@ const itemName = (slug) => translatedItem(slug) || humanize(slug);
 
 const genderName = (gender) => t(Number(gender) === 1 ? 'female' : 'male');
 
+// Condições que valem junto com o gatilho: horário, chuva e região do jogo.
+const extraConditions = (link) => [
+    link.turno && t(link.turno === 'full-moon' ? 'fullMoon' : link.turno),
+    link.chuva && t('evoRain'),
+    link.regiao && t('evoRegion', { region: humanize(link.regiao) })
+].filter(Boolean);
+
+// Gatilhos que exigem uma ação em batalha.
+const battleTriggers = {
+    'three-critical-hits': () => t('evoCriticalHits'),
+    'three-defeated-bisharp': () => t('evoDefeatBisharp'),
+    'take-damage': (link) => t('evoDamage', { damage: link.dano }),
+    'recoil-damage': (link) => t('evoRecoil', { damage: link.dano }),
+    'use-move': (link) => t('evoUseMove', { move: humanize(link.golpeUsado), count: link.vezes }),
+    'agile-style-move': (link) => t('evoAgileMove', { move: humanize(link.golpeUsado), count: link.vezes }),
+    'strong-style-move': (link) => t('evoStrongMove', { move: humanize(link.golpeUsado), count: link.vezes })
+};
+
 // Recebe o formato da base local (gatilho, nivel, item...) e devolve um texto curto.
 export const describeEvolution = (link) => {
     if (link.gatilho === 'use-item' && link.item) {
         const gender = link.genero ? ` (${genderName(link.genero)})` : '';
-        return t('evoUse', { item: itemName(link.item) }) + gender;
+        return [t('evoUse', { item: itemName(link.item) }) + gender, ...extraConditions(link)].join(', ');
     }
     if (link.gatilho === 'trade') {
         if (link.itemSegurado) return t('evoTradeHolding', { item: itemName(link.itemSegurado) });
@@ -190,6 +208,7 @@ export const describeEvolution = (link) => {
     if (link.gatilho === 'shed') return t('evoShed');
 
     const details = [];
+    if (battleTriggers[link.gatilho]) details.push(battleTriggers[link.gatilho](link));
     if (link.nivel) details.push(t('evoLevel', { level: link.nivel }));
     if (link.felicidade) details.push(t('evoHappiness'));
     if (link.beleza) details.push(t('evoBeauty'));
@@ -201,9 +220,31 @@ export const describeEvolution = (link) => {
     if (link.statsRelativos !== undefined && link.statsRelativos !== null) {
         details.push(t({ '1': 'atkGreater', '-1': 'atkLower', '0': 'atkEqual' }[link.statsRelativos]));
     }
-    if (link.turno) details.push(t(link.turno));
+    details.push(...extraConditions(link));
     return details.join(', ') || (link.gatilho && link.gatilho !== 'level-up' ? humanize(link.gatilho) : t('evoSpecial'));
 };
+
+// Converte a condição da PokéAPI para o formato da base local.
+export const adaptApiEvolution = (details) => ({
+    gatilho: details.trigger?.name,
+    nivel: details.min_level,
+    item: details.item?.name,
+    itemSegurado: details.held_item?.name,
+    felicidade: details.min_happiness,
+    beleza: details.min_beauty,
+    golpeConhecido: details.known_move?.name,
+    golpeUsado: details.used_move?.name,
+    vezes: details.min_move_count,
+    dano: details.min_damage_taken,
+    local: details.location?.name,
+    naEquipe: details.party_species?.name,
+    troca: details.trade_species?.name,
+    genero: details.gender,
+    statsRelativos: details.relative_physical_stats,
+    turno: details.time_of_day,
+    chuva: details.needs_overworld_rain,
+    regiao: details.region?.name
+});
 
 const idFromUrl = (url) => Number(url.split('/').filter(Boolean).pop());
 
@@ -214,24 +255,12 @@ export const parseEvolutionLinks = (node) => {
         return [{
             fromId: idFromUrl(node.species.url), fromName: node.species.name,
             toId: idFromUrl(evo.species.url), toName: evo.species.name,
-            method: describeEvolution({
-                gatilho: details.trigger?.name,
-                nivel: details.min_level,
-                item: details.item?.name,
-                itemSegurado: details.held_item?.name,
-                felicidade: details.min_happiness,
-                beleza: details.min_beauty,
-                golpeConhecido: details.known_move?.name,
-                local: details.location?.name,
-                naEquipe: details.party_species?.name,
-                troca: details.trade_species?.name,
-                genero: details.gender,
-                statsRelativos: details.relative_physical_stats,
-                turno: details.time_of_day
-            })
+            method: describeEvolution(adaptApiEvolution(details))
         }, ...parseEvolutionLinks(evo)];
     });
 };
+
+const REGIONS = ['alola', 'galar', 'hisui', 'paldea'];
 
 // A base repete a mesma evolução quando ela vale para mais de uma forma.
 export const localEvolutionLinks = (evolutions) => {
@@ -243,6 +272,26 @@ export const localEvolutionLinks = (evolutions) => {
         seen.add(key);
         return [{ fromId: link.de, toId: link.para, method }];
     });
+};
+
+// Evoluções que dependem da forma (Alola, Galar, Hisui, Paldea...), de
+// data/shared/form-evolutions.json. Cada grupo reúne as etapas de uma região;
+// o primeiro, sem região, é o das formas comuns.
+export const formEvolutionGroups = (chains, id) => {
+    const chain = chains?.find(({ ids }) => ids.includes(Number(id)));
+    if (!chain) return null;
+    const groups = new Map();
+    for (const link of chain.links) {
+        const region = [link.deForma, link.paraForma, link.regiao].find(name => REGIONS.includes(name)) || '';
+        if (!groups.has(region)) groups.set(region, []);
+        groups.get(region).push({
+            fromId: link.de, fromName: link.deNome, fromForm: link.deForma, fromSprite: link.deSprite,
+            toId: link.para, toName: link.paraNome, toForm: link.paraForma, toSprite: link.paraSprite,
+            method: describeEvolution(link)
+        });
+    }
+    return ['', ...REGIONS].filter(region => groups.has(region))
+        .map(region => ({ region, links: groups.get(region) }));
 };
 
 export const debounce = (func, wait) => {

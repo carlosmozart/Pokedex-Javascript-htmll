@@ -361,6 +361,8 @@ button { touch-action: manipulation; }
 .evo-item:hover { background: var(--surface-soft); }
 .evo-img { object-fit: contain; }
 .evo-name { font-size: 0.9rem; font-weight: 700; }
+.evo-form { font-size: 0.8rem; color: var(--text-muted); }
+.evolution-container .section-title:not(:first-child) { margin-top: 10px; }
 .evolution-method {
     display: grid;
     justify-items: center;

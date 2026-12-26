@@ -88,6 +88,18 @@ export const messages = {
         evoPlace: 'Em {place}',
         evoParty: 'Com {pokemon} na equipe',
         evoSpecial: 'Condição especial',
+        commonForm: 'Forma comum',
+        regionalForm: 'Forma de {region}',
+        evoRegion: 'em {region}',
+        evoRain: 'com chuva',
+        fullMoon: 'na lua cheia',
+        evoCriticalHits: '3 acertos críticos em uma batalha',
+        evoDefeatBisharp: 'Derrotar 3 Bisharp com Leader’s Crest',
+        evoDamage: 'Sofrer {damage} ou mais de dano',
+        evoRecoil: 'Sofrer {damage} ou mais de dano de recuo',
+        evoUseMove: 'Usar {move} {count} vezes',
+        evoAgileMove: 'Usar {move} {count} vezes no estilo ágil',
+        evoStrongMove: 'Usar {move} {count} vezes no estilo forte',
         female: 'fêmea',
         male: 'macho',
         atkGreater: 'Ataque > Defesa',
@@ -211,6 +223,18 @@ export const messages = {
         evoPlace: 'En {place}',
         evoParty: 'Con {pokemon} en el equipo',
         evoSpecial: 'Condición especial',
+        commonForm: 'Forma común',
+        regionalForm: 'Forma de {region}',
+        evoRegion: 'en {region}',
+        evoRain: 'con lluvia',
+        fullMoon: 'con luna llena',
+        evoCriticalHits: '3 golpes críticos en un combate',
+        evoDefeatBisharp: 'Derrotar a 3 Bisharp con Leader’s Crest',
+        evoDamage: 'Sufrir {damage} o más de daño',
+        evoRecoil: 'Sufrir {damage} o más de daño de retroceso',
+        evoUseMove: 'Usar {move} {count} veces',
+        evoAgileMove: 'Usar {move} {count} veces con estilo rápido',
+        evoStrongMove: 'Usar {move} {count} veces con estilo fuerte',
         female: 'hembra',
         male: 'macho',
         atkGreater: 'Ataque > Defensa',
@@ -334,6 +358,18 @@ export const messages = {
         evoPlace: 'At {place}',
         evoParty: 'With {pokemon} in the party',
         evoSpecial: 'Special condition',
+        commonForm: 'Regular form',
+        regionalForm: '{region} form',
+        evoRegion: 'in {region}',
+        evoRain: 'while raining',
+        fullMoon: 'during a full moon',
+        evoCriticalHits: '3 critical hits in one battle',
+        evoDefeatBisharp: 'Defeat 3 Bisharp holding a Leader’s Crest',
+        evoDamage: 'Take {damage} or more damage',
+        evoRecoil: 'Take {damage} or more recoil damage',
+        evoUseMove: 'Use {move} {count} times',
+        evoAgileMove: 'Use {move} {count} times in agile style',
+        evoStrongMove: 'Use {move} {count} times in strong style',
         female: 'female',
         male: 'male',
         atkGreater: 'Attack > Defense',
@@ -605,6 +641,22 @@ export const methodNames = {
     }
 };
 
+// Nomes curtos das formas mostradas na aba Evoluções.
+export const formNames = {
+    pt: {
+        alola: 'Alola', galar: 'Galar', hisui: 'Hisui', paldea: 'Paldea', 'white-striped': 'Listras Brancas',
+        midday: 'Diurno', midnight: 'Noturno', dusk: 'Crepúsculo', 'own-tempo': 'Own Tempo'
+    },
+    es: {
+        alola: 'Alola', galar: 'Galar', hisui: 'Hisui', paldea: 'Paldea', 'white-striped': 'Raya Blanca',
+        midday: 'Diurna', midnight: 'Nocturna', dusk: 'Crepuscular', 'own-tempo': 'Own Tempo'
+    },
+    en: {
+        alola: 'Alola', galar: 'Galar', hisui: 'Hisui', paldea: 'Paldea', 'white-striped': 'White-Striped',
+        midday: 'Midday', midnight: 'Midnight', dusk: 'Dusk', 'own-tempo': 'Own Tempo'
+    }
+};
+
 const locales = { pt: 'pt-BR', es: 'es-ES', en: 'en-US' };
 
 const currentLang = () => (messages[state.currentLang] ? state.currentLang : 'pt');
@@ -617,6 +669,8 @@ export const t = (key, values = {}) => (messages[currentLang()][key] ?? key)
 export const typeName = (type) => typeNames[currentLang()][type] || type || '';
 
 export const tMethod = (method) => methodNames[currentLang()][method];
+
+export const tForm = (form) => formNames[currentLang()][form] || form;
 
 export const translatedItem = (slug) => itemNames[currentLang()][slug];
 

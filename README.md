@@ -14,6 +14,7 @@ Uma Pokédex web feita com HTML, CSS e JavaScript usando módulos ES6. O projeto
 - Som automático que pode ser desligado.
 - Estatísticas, fraquezas, evoluções e golpes.
 - Comparação de dois Pokémon lado a lado, com status e fraquezas.
+- Evoluções das formas de Alola, Galar, Hisui e Paldea.
 - Locais de captura por jogo nas gerações 3–7, com método, nível e chance.
 - Descrição, tipo, poder, precisão e PP ao tocar em um golpe, e descrição das habilidades.
 - Interface em português, espanhol e inglês.

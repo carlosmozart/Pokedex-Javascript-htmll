@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { itemNames, messages, methodNames, t, typeName, typeNames } from '../js/i18n.js';
+import { formNames, itemNames, messages, methodNames, t, typeName, typeNames } from '../js/i18n.js';
 import { describeEvolution } from '../js/utils.js';
 import { state } from '../js/state.js';
 
@@ -19,6 +19,8 @@ test('as três línguas têm as mesmas chaves e os mesmos valores a preencher', 
     }
   }
   assert.deepEqual(keys(itemNames.es), keys(itemNames.pt));
+  assert.deepEqual(keys(formNames.es), keys(formNames.pt));
+  assert.deepEqual(keys(formNames.en), keys(formNames.pt));
   assert.deepEqual(keys(methodNames.es), keys(methodNames.pt));
   assert.deepEqual(keys(methodNames.en), keys(methodNames.pt));
 });
