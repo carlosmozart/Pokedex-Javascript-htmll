@@ -1,7 +1,7 @@
 import { state, saveAutoCry, saveLang, saveSpriteMode, saveTheme, toggleFavorite } from './state.js';
 import { formGenerations, generationsConfig, MAX_POKEMON } from './config.js';
-import { t } from './i18n.js';
-import { allForms, namesReady, nameOf, remoteNamesReady } from './api.js';
+import { t, typeName, typeNames } from './i18n.js';
+import { allForms, namesReady, nameOf, remoteNamesReady, fetchAllTypes } from './api.js';
 import { setupCompare } from './compare.js';
 import { playIntro, setupReader } from './dex.js';
 import { setupSearch } from './search.js';
@@ -175,14 +175,18 @@ const createGridCard = ({ id, name, form, spriteId }) => {
     return card;
 };
 
+let typesById = {}; // Carregado ao abrir a galeria
+
 // Sem filtro, a galeria mostra as formas que estrearam na geração aberta. Com filtro,
 // também as dos Pokémon dela: "meowth" em Kanto acha o de Alola e o de Galar.
-const visibleForms = (filter) => {
+const visibleForms = (filter, type) => {
     const gen = state.currentGenId;
     const { offset, limit } = generationsConfig[gen];
     const debuted = ({ form }) => formGenerations[form] === gen;
-    if (!normalizeQuery(filter)) return allForms.filter(debuted);
-    return findForms(allForms, filter).filter(entry => debuted(entry) || (entry.id > offset && entry.id <= limit));
+    const named = normalizeQuery(filter) ? findForms(allForms, filter) : allForms;
+    if (named === allForms && !type) return allForms.filter(debuted);
+    return named.filter(entry => (!type || entry.types.includes(type)) &&
+        (debuted(entry) || (entry.id > offset && entry.id <= limit)));
 };
 
 const renderGrid = () => {
@@ -192,9 +196,11 @@ const renderGrid = () => {
         ? [...state.favoriteList].sort((a, b) => a - b)
         : Array.from({ length: limit - offset }, (_, i) => offset + 1 + i);
     const query = normalizeQuery(dom.gridFilter.value);
+    const type = dom.gridType.value;
     const visible = ids.map(id => ({ id, name: nameOf(id) }))
-        .filter(({ id, name }) => (name || '').includes(query) || String(id) === query);
-    const forms = onlyFavorites ? [] : visibleForms(dom.gridFilter.value);
+        .filter(({ id, name }) => (name || '').includes(query) || String(id) === query)
+        .filter(({ id }) => !type || typesById[id]?.includes(type));
+    const forms = onlyFavorites ? [] : visibleForms(dom.gridFilter.value, type);
 
     dom.gridTitle.textContent = onlyFavorites ? t('favorites') : `${t('gallery')} · ${region}`;
     const content = visible.map(createGridCard);
@@ -216,9 +222,18 @@ const renderGrid = () => {
     dom.gridContainer.scrollTop = 0;
 };
 
+// Refeito a cada abertura, porque o idioma pode ter mudado.
+const fillTypeFilter = () => {
+    const options = Object.keys(typeNames.pt)
+        .map(type => new Option(typeName(type), type))
+        .sort((a, b) => a.text.localeCompare(b.text));
+    dom.gridType.replaceChildren(new Option(t('allTypes'), ''), ...options);
+};
+
 dom.btnOpenGrid.addEventListener('click', async () => {
-    await namesReady;
+    [typesById] = await Promise.all([fetchAllTypes(), namesReady]);
     dom.gridFilter.value = '';
+    fillTypeFilter();
     renderGrid();
     dom.gridModal.showModal();
     remoteNamesReady.then(() => {
@@ -227,6 +242,7 @@ dom.btnOpenGrid.addEventListener('click', async () => {
 });
 
 dom.gridFilter.addEventListener('input', debounce(renderGrid, 120));
+dom.gridType.addEventListener('change', renderGrid);
 dom.gridFavorites.addEventListener('change', renderGrid);
 dom.btnCloseGrid.addEventListener('click', () => dom.gridModal.close());
 

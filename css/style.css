@@ -445,6 +445,7 @@ button { touch-action: manipulation; }
 }
 .grid-modal-header h2 { font-size: 1.3rem; }
 .grid-tools { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; }
+.grid-tools .input-select { flex: 0 1 180px; }
 .grid-favorites { display: flex; align-items: center; gap: 8px; min-height: 44px; white-space: nowrap; font-weight: 600; }
 .grid-favorites input { width: 20px; height: 20px; }
 .grid-container {
@@ -588,7 +589,8 @@ button { touch-action: manipulation; }
 
 @media (max-width: 480px) {
     .grid-container { gap: 8px; padding: 10px; }
-    .grid-tools { flex-wrap: wrap; gap: 4px 14px; }
+    .grid-tools { flex-wrap: wrap; gap: 6px 14px; }
+    .grid-tools .input-select { flex: 1 1 130px; }
 }
 
 /* Celulares estreitos: o cabeçalho precisa caber em uma linha */

@@ -21,6 +21,7 @@ const APP_SHELL = [
     './data/shared/form-evolutions.json',
     './data/shared/forms.json',
     './data/shared/locations-extra.json',
+    './data/shared/types-extra.json',
     './data/gen7/pokedex.json',
     './data/gen7/i18n/pt.json',
     './data/gen7/pokemon/1.json'

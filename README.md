@@ -9,7 +9,7 @@ Uma Pokédex web feita com HTML, CSS e JavaScript usando módulos ES6. O projeto
 - Modo 3D, sprites shiny, áudio e leitura por voz.
 - Dados locais traduzidos para as gerações 3–7.
 - Cache e suporte offline para a interface e dados JSON locais.
-- Galeria por geração, com filtro e lista de favoritos salvos no navegador.
+- Galeria por geração, com filtro por nome e tipo e lista de favoritos salvos no navegador.
 - Link direto para cada Pokémon (por exemplo, `#25`).
 - Som automático que pode ser desligado.
 - Estatísticas, fraquezas, evoluções e golpes.

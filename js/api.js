@@ -10,6 +10,14 @@ export let allPokemonNames = [];
 export let allForms = [];
 export const nameOf = (id) => allPokemonNames.find(p => p.id === Number(id))?.name;
 
+// Tipos de cada Pokémon, por número: { 25: ['electric'], ... }.
+export const fetchAllTypes = async () => {
+    const [local, extra] = await Promise.all([
+        fetchJson('./data/gen7/pokedex.json'), fetchJson('./data/shared/types-extra.json')
+    ]);
+    return { ...Object.fromEntries((local || []).map(({ id, tipos }) => [id, tipos])), ...extra };
+};
+
 // Guarda a promise, então pedidos simultâneos à mesma URL viram um só.
 // Falhas saem do cache para que uma nova tentativa possa dar certo.
 export const fetchJson = (url) => {
@@ -196,8 +204,8 @@ const loadAllPokemon = async () => {
     ]);
     const localNames = (Array.isArray(local) ? local : []).map(p => ({ id: p.id, name: p.nome.toLowerCase() }));
     allPokemonNames = localNames;
-    allForms = Object.entries(forms || {}).flatMap(([id, list]) => list.map(({ forma, id: spriteId }) => (
-        { id: Number(id), name: nameOf(id) || '', form: forma, spriteId }
+    allForms = Object.entries(forms || {}).flatMap(([id, list]) => list.map(({ forma, id: spriteId, tipos }) => (
+        { id: Number(id), name: nameOf(id) || '', form: forma, spriteId, types: tipos }
     )));
 
     // Os demais nomes chegam em segundo plano, sem atrasar a busca.

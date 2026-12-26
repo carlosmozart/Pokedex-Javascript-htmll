@@ -47,6 +47,7 @@ export const dom = {
     gridContainer: $('#grid-container'),
     gridFilter: $('#grid-filter'),
     gridFavorites: $('#grid-favorites'),
+    gridType: $('#grid-type'),
 
     detailModal: $('#detail-modal'),
     detailTitle: $('#detail-title'),

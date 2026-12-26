@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { applyForm, displayName, findForms, formatHash, parseHash, resolveSearch, searchAll } from '../js/utils.js';
 import { formGenerations, typeDefenses } from '../js/config.js';
-import { formNames } from '../js/i18n.js';
+import { formNames, typeNames } from '../js/i18n.js';
 
 const data = new URL('../data/', import.meta.url);
 const load = path => JSON.parse(readFileSync(new URL(path, data), 'utf8'));
@@ -90,4 +90,13 @@ test('as sugestões trazem o comum antes das formas', () => {
   assert.ok(list('galar').every(hash => hash.includes('galar')));
   assert.deepEqual(findForms(entries, ' '), []);
   assert.deepEqual(findForms(entries, 'de'), []);
+});
+
+test('todo Pokémon tem tipos válidos para o filtro da galeria', () => {
+  const read = path => JSON.parse(readFileSync(new URL(`../data/${path}`, import.meta.url), 'utf8'));
+  const types = { ...Object.fromEntries(read('gen7/pokedex.json').map(p => [p.id, p.tipos])), ...read('shared/types-extra.json') };
+  for (let id = 1; id <= 1025; id++) {
+    assert.ok(types[id]?.length >= 1 && types[id].length <= 2, `#${id}`);
+    assert.ok(types[id].every(type => typeNames.pt[type]), `#${id}`);
+  }
 });
