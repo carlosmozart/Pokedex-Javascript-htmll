@@ -1,10 +1,11 @@
 import { state } from './state.js';
-import { typeTranslations, generationsConfig } from './config.js';
+import { generationsConfig } from './config.js';
+import { getLocale, t, translatePage, typeName } from './i18n.js';
 import {
     defaultSprite, formatNumber, formatPokemonName, generationOf, getSpriteCandidates,
     getTypeMultipliers, humanize, localEvolutionLinks, parseEvolutionLinks, playCry, setSprite, stopCry
 } from './utils.js';
-import { fetchJson, fetchPokemonData, fetchPokemonText, nameOf, namesReady } from './api.js';
+import { fetchJson, fetchPokemonData, fetchPokemonText, LATEST_VERSION, nameOf, namesReady } from './api.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -78,21 +79,32 @@ export const showToast = (message) => {
 export const updateThemeButton = () => {
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
     dom.themeToggle.textContent = isDark ? '☀️' : '🌙';
-    dom.themeToggle.title = isDark ? 'Usar tema claro' : 'Usar tema escuro';
+    dom.themeToggle.title = t(isDark ? 'useLight' : 'useDark');
     dom.themeToggle.setAttribute('aria-label', dom.themeToggle.title);
 };
 
 export const updateSoundButton = () => {
     dom.soundToggle.textContent = state.autoCry ? '🔔' : '🔕';
-    dom.soundToggle.title = `Som automático ao trocar de Pokémon: ${state.autoCry ? 'ligado' : 'desligado'}`;
+    dom.soundToggle.title = t(state.autoCry ? 'soundOnTitle' : 'soundOffTitle');
     dom.soundToggle.setAttribute('aria-pressed', String(state.autoCry));
 };
 
 export const updateFavButton = (id) => {
     const isFavorite = state.favoriteList.includes(id);
     dom.btnFav.textContent = isFavorite ? '❤️' : '🤍';
-    dom.btnFav.title = isFavorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos';
+    dom.btnFav.title = t(isFavorite ? 'removeFavorite' : 'addFavorite');
     dom.btnFav.setAttribute('aria-pressed', String(isFavorite));
+};
+
+// Textos que não dependem do Pokémon aberto; o cartão é refeito por renderPokemon.
+export const updateInterfaceLanguage = () => {
+    translatePage();
+    updateThemeButton();
+    updateSoundButton();
+    if (!state.currentPokemonData) {
+        dom.pokemonName.textContent = t('loading');
+        dom.pokemonDesc.textContent = t('loading');
+    }
 };
 
 export const updateNavButtons = () => {
@@ -128,9 +140,9 @@ const radarPolygon = (ratios) => ratios
 const renderStats = (stats, mainType) => {
     const value = Object.fromEntries(stats.map(s => [s.stat.name, s.base_stat]));
     const axes = [
-        ['HP', value.hp], ['Ataque', value.attack], ['Defesa', value.defense],
-        ['Velocidade', value.speed], ['Defesa Esp.', value['special-defense']], ['Ataque Esp.', value['special-attack']]
-    ].map(([label, number]) => [label, number || 0]);
+        ['hp', value.hp], ['attack', value.attack], ['defense', value.defense],
+        ['speed', value.speed], ['spDefense', value['special-defense']], ['spAttack', value['special-attack']]
+    ].map(([key, number]) => [t(key), number || 0]);
     const total = axes.reduce((sum, [, number]) => sum + number, 0);
     const ratios = axes.map(([, number]) => Math.min(number / RADAR_MAX, 1));
 
@@ -154,20 +166,20 @@ const renderStats = (stats, mainType) => {
 
     dom.statsContainer.innerHTML = `
         <svg viewBox="-190 -142 380 284" role="img" style="--radar-color: var(--type-${escapeHtml(mainType)})"
-             aria-label="Status base. ${axes.map(([label, number]) => `${label}: ${number}`).join(', ')}">
+             aria-label="${t('statsLabel')}. ${axes.map(([label, number]) => `${label}: ${number}`).join(', ')}">
             ${rings}${spokes}
             <polygon class="radar-area" points="${radarPolygon(ratios)}"/>
             ${dots}${labels}
         </svg>
-        <p class="stats-total">Total <strong>${total}</strong></p>`;
+        <p class="stats-total">${t('total')} <strong>${total}</strong></p>`;
 };
 
 const renderTypeMatchups = (types) => {
     const multipliers = Object.entries(getTypeMultipliers(types));
     const groups = [
-        ['Fraquezas', multipliers.filter(([, m]) => m > 1).sort((a, b) => b[1] - a[1])],
-        ['Resistências', multipliers.filter(([, m]) => m > 0 && m < 1).sort((a, b) => a[1] - b[1])],
-        ['Imunidades', multipliers.filter(([, m]) => m === 0)]
+        [t('weaknesses'), multipliers.filter(([, m]) => m > 1).sort((a, b) => b[1] - a[1])],
+        [t('resistances'), multipliers.filter(([, m]) => m > 0 && m < 1).sort((a, b) => a[1] - b[1])],
+        [t('immunities'), multipliers.filter(([, m]) => m === 0)]
     ];
     const symbols = { 0.5: '½', 0.25: '¼' };
 
@@ -177,7 +189,7 @@ const renderTypeMatchups = (types) => {
             <ul class="matchup-list" role="list">
                 ${list.map(([type, mult]) => `
                     <li class="matchup-item badge-${type}">
-                        ${typeTranslations[type]} <span class="matchup-mult">×${symbols[mult] || mult}</span>
+                        ${typeName(type)} <span class="matchup-mult">×${symbols[mult] || mult}</span>
                     </li>`).join('')}
             </ul>
         </section>`).join('');
@@ -201,7 +213,7 @@ const renderEvolutions = async (data, evolutionUrl, requestId) => {
         const chain = await fetchJson(evolutionUrl);
         if (requestId !== renderRequestId) return;
         if (!chain) {
-            container.innerHTML = '<p class="empty">Não foi possível carregar as evoluções. Verifique sua conexão.</p>';
+            container.innerHTML = `<p class="empty">${t('evolutionError')}</p>`;
             return;
         }
         links = parseEvolutionLinks(chain.chain);
@@ -213,34 +225,34 @@ const renderEvolutions = async (data, evolutionUrl, requestId) => {
             ${evolutionButton(link.fromId, link.fromName)}
             <div class="evolution-method"><span aria-hidden="true">➔</span>${escapeHtml(link.method)}</div>
             ${evolutionButton(link.toId, link.toName)}
-        </div>`).join('') : '<p class="empty">Este Pokémon não evolui.</p>';
+        </div>`).join('') : `<p class="empty">${t('noEvolution')}</p>`;
 };
 
-const moveMethods = { machine: 'TM / HM', tutor: 'Tutor', egg: 'Ovo' };
+const moveMethods = ['machine', 'tutor', 'egg'];
 
 const renderMoves = (movesByVersion) => {
     const versions = Object.keys(movesByVersion);
     const version = versions.at(-1);
     const moves = movesByVersion[version] || [];
     if (!moves.length) {
-        dom.movesContainer.innerHTML = '<p class="empty">Nenhum golpe encontrado.</p>';
+        dom.movesContainer.innerHTML = `<p class="empty">${t('noMoves')}</p>`;
         return;
     }
 
     const levelUp = moves.filter(m => m.m === 'level-up').sort((a, b) => a.l - b.l);
-    const others = Object.entries(moveMethods)
-        .map(([method, title]) => [title, moves.filter(m => m.m === method)])
+    const others = moveMethods
+        .map(method => [t(method), moves.filter(m => m.m === method)])
         .filter(([, list]) => list.length);
 
     dom.movesContainer.innerHTML = `
-        <p class="moves-version">${escapeHtml(humanize(version))}</p>
-        <div class="moves-scroll" tabindex="0" role="region" aria-label="Lista de golpes">
+        <p class="moves-version">${version === LATEST_VERSION ? t('latestVersion') : escapeHtml(humanize(version))}</p>
+        <div class="moves-scroll" tabindex="0" role="region" aria-label="${t('moveList')}">
             ${levelUp.length ? `
                 <table class="moves-table">
-                    <caption class="section-title">Por nível</caption>
-                    <thead><tr><th scope="col">Nível</th><th scope="col">Golpe</th></tr></thead>
+                    <caption class="section-title">${t('byLevel')}</caption>
+                    <thead><tr><th scope="col">${t('level')}</th><th scope="col">${t('move')}</th></tr></thead>
                     <tbody>${levelUp.map(m => `
-                        <tr><td>${m.l > 0 ? escapeHtml(m.l) : 'Evolução'}</td><td>${escapeHtml(humanize(m.n))}</td></tr>`).join('')}
+                        <tr><td>${m.l > 0 ? escapeHtml(m.l) : t('onEvolution')}</td><td>${escapeHtml(humanize(m.n))}</td></tr>`).join('')}
                     </tbody>
                 </table>` : ''}
             ${others.map(([title, list]) => `
@@ -259,7 +271,7 @@ const updateTypes = (types) => {
     [[dom.badge1, primary], [dom.badge2, secondary]].forEach(([badge, type], index) => {
         badge.hidden = !type;
         badge.className = `pokemon-type-badge badge${index + 1} badge-${type}`;
-        badge.textContent = typeTranslations[type] || type || '';
+        badge.textContent = typeName(type);
     });
 };
 
@@ -267,9 +279,8 @@ const updateInfo = (data, text) => {
     dom.pokemonName.textContent = formatPokemonName(data.name);
     dom.pokemonNumber.textContent = formatNumber(data.id);
     dom.pokemonCategory.textContent = text?.genus || 'Pokémon';
-    dom.pokemonDesc.textContent = text?.description || 'Descrição indisponível.';
-    const locale = { pt: 'pt-BR', es: 'es', en: 'en' }[state.currentLang];
-    const measure = (value) => (value / 10).toLocaleString(locale, { minimumFractionDigits: 1 });
+    dom.pokemonDesc.textContent = text?.description || t('noDescription');
+    const measure = (value) => (value / 10).toLocaleString(getLocale(), { minimumFractionDigits: 1 });
     dom.pokemonHeight.textContent = `${measure(data.height)} m`;
     dom.pokemonWeight.textContent = `${measure(data.weight)} kg`;
     const ability = data.abilities.find(a => !a.is_hidden) || data.abilities[0];
@@ -303,10 +314,10 @@ export const renderPokemon = async (id, { sound = true } = {}) => {
             : previousGen;
         dom.genSelect.value = String(state.currentGenId);
         if (!state.currentPokemonData) {
-            dom.pokemonName.textContent = 'Sem conexão';
-            dom.pokemonDesc.textContent = 'Não foi possível carregar os dados. Tente novamente.';
+            dom.pokemonName.textContent = t('offline');
+            dom.pokemonDesc.textContent = t('loadError');
         }
-        showToast(`Não foi possível carregar o Pokémon ${formatNumber(pokemonId)}. Verifique sua conexão.`);
+        showToast(t('pokemonError', { number: formatNumber(pokemonId) }));
         return;
     }
 

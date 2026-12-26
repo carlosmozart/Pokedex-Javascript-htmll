@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generationsConfig, MAX_POKEMON, typeDefenses, typeTranslations } from '../js/config.js';
+import { generationsConfig, MAX_POKEMON, typeDefenses } from '../js/config.js';
+import { typeNames } from '../js/i18n.js';
 
 test('as gerações cobrem os IDs sem sobreposição', () => {
   const generations = Object.values(generationsConfig);
@@ -12,7 +13,7 @@ test('as gerações cobrem os IDs sem sobreposição', () => {
 });
 
 test('a tabela de tipos só cita tipos existentes', () => {
-  const types = Object.keys(typeTranslations);
+  const types = Object.keys(typeNames.pt);
   assert.deepEqual(Object.keys(typeDefenses).sort(), [...types].sort());
   for (const { weak, resist, immune } of Object.values(typeDefenses)) {
     const all = [...weak, ...resist, ...immune];

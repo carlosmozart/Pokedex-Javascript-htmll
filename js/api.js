@@ -50,12 +50,15 @@ const adaptLocalPokemon = (local, gen) => {
     };
 };
 
+// A PokéAPI mistura as versões; fica só o registro mais novo de cada golpe.
+export const LATEST_VERSION = 'latest';
+
 const adaptApiMoves = (moves) => {
     const list = (moves || []).flatMap(({ move, version_group_details: details }) => {
         const latest = details?.at(-1);
         return latest ? [{ n: move.name, m: latest.move_learn_method.name, l: latest.level_learned_at }] : [];
     });
-    return list.length ? { 'versão mais recente': list } : {};
+    return list.length ? { [LATEST_VERSION]: list } : {};
 };
 
 const pickByLang = (entries, languages) => {

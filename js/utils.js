@@ -1,6 +1,5 @@
-import {
-    generationsConfig, itemTranslations, MAX_POKEMON, typeDefenses, typeTranslations
-} from './config.js';
+import { generationsConfig, MAX_POKEMON, typeDefenses } from './config.js';
+import { t, translatedItem } from './i18n.js';
 
 /* ---------- Nomes e busca ---------- */
 
@@ -71,7 +70,7 @@ export const generationOf = (id) => Number(
 
 export const getTypeMultipliers = (types) => {
     const result = {};
-    Object.keys(typeTranslations).forEach(attacker => {
+    Object.keys(typeDefenses).forEach(attacker => {
         result[attacker] = types.reduce((total, defender) => {
             const table = typeDefenses[defender];
             if (!table) return total;
@@ -156,35 +155,37 @@ export const playCry = async (data) => {
 
 /* ---------- Evoluções ---------- */
 
-const itemName = (slug) => itemTranslations[slug] || humanize(slug);
+const itemName = (slug) => translatedItem(slug) || humanize(slug);
+
+const genderName = (gender) => t(Number(gender) === 1 ? 'female' : 'male');
 
 // Recebe o formato da base local (gatilho, nivel, item...) e devolve um texto curto.
 export const describeEvolution = (link) => {
     if (link.gatilho === 'use-item' && link.item) {
-        const gender = link.genero ? ` (${Number(link.genero) === 1 ? 'fêmea' : 'macho'})` : '';
-        return `Usar ${itemName(link.item)}${gender}`;
+        const gender = link.genero ? ` (${genderName(link.genero)})` : '';
+        return t('evoUse', { item: itemName(link.item) }) + gender;
     }
     if (link.gatilho === 'trade') {
-        if (link.itemSegurado) return `Troca segurando ${itemName(link.itemSegurado)}`;
-        if (link.troca) return `Troca por ${formatPokemonName(link.troca)}`;
-        return 'Troca';
+        if (link.itemSegurado) return t('evoTradeHolding', { item: itemName(link.itemSegurado) });
+        if (link.troca) return t('evoTradeFor', { pokemon: formatPokemonName(link.troca) });
+        return t('evoTrade');
     }
-    if (link.gatilho === 'shed') return 'Nv. 20 com vaga na equipe';
+    if (link.gatilho === 'shed') return t('evoShed');
 
     const details = [];
-    if (link.nivel) details.push(`Nível ${link.nivel}`);
-    if (link.felicidade) details.push('Amizade alta');
-    if (link.beleza) details.push('Beleza alta');
-    if (link.golpeConhecido) details.push(`Sabendo ${humanize(link.golpeConhecido)}`);
-    if (link.itemSegurado) details.push(`Segurando ${itemName(link.itemSegurado)}`);
-    if (link.local) details.push(`Em ${humanize(link.local)}`);
-    if (link.naEquipe) details.push(`Com ${formatPokemonName(link.naEquipe)} na equipe`);
-    if (link.genero) details.push(Number(link.genero) === 1 ? 'fêmea' : 'macho');
+    if (link.nivel) details.push(t('evoLevel', { level: link.nivel }));
+    if (link.felicidade) details.push(t('evoHappiness'));
+    if (link.beleza) details.push(t('evoBeauty'));
+    if (link.golpeConhecido) details.push(t('evoMove', { move: humanize(link.golpeConhecido) }));
+    if (link.itemSegurado) details.push(t('evoHolding', { item: itemName(link.itemSegurado) }));
+    if (link.local) details.push(t('evoPlace', { place: humanize(link.local) }));
+    if (link.naEquipe) details.push(t('evoParty', { pokemon: formatPokemonName(link.naEquipe) }));
+    if (link.genero) details.push(genderName(link.genero));
     if (link.statsRelativos !== undefined && link.statsRelativos !== null) {
-        details.push({ '1': 'Ataque > Defesa', '-1': 'Ataque < Defesa', '0': 'Ataque = Defesa' }[link.statsRelativos]);
+        details.push(t({ '1': 'atkGreater', '-1': 'atkLower', '0': 'atkEqual' }[link.statsRelativos]));
     }
-    if (link.turno) details.push({ day: 'de dia', night: 'à noite', dusk: 'ao entardecer' }[link.turno] || link.turno);
-    return details.join(', ') || (link.gatilho && link.gatilho !== 'level-up' ? humanize(link.gatilho) : 'Condição especial');
+    if (link.turno) details.push(t(link.turno));
+    return details.join(', ') || (link.gatilho && link.gatilho !== 'level-up' ? humanize(link.gatilho) : t('evoSpecial'));
 };
 
 const idFromUrl = (url) => Number(url.split('/').filter(Boolean).pop());

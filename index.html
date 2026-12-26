@@ -28,8 +28,8 @@
             <div class="header-top">
                 <h1 class="logo">Pokédex</h1>
                 <div class="header-actions">
-                    <button type="button" id="btn-open-grid" class="btn-text"><span aria-hidden="true">🗂️</span> Galeria</button>
-                    <button type="button" id="sound-toggle" class="btn-icon" aria-label="Som automático ao trocar de Pokémon" aria-pressed="true">🔔</button>
+                    <button type="button" id="btn-open-grid" class="btn-text"><span aria-hidden="true">🗂️</span> <span data-i18n="gallery">Galeria</span></button>
+                    <button type="button" id="sound-toggle" class="btn-icon" data-i18n-label="soundLabel" aria-label="Som automático ao trocar de Pokémon" aria-pressed="true">🔔</button>
                     <button type="button" id="theme-toggle" class="btn-icon" aria-label="Alternar tema">☀️</button>
                 </div>
             </div>
@@ -37,17 +37,17 @@
             <div class="toolbar">
                 <form class="search-form" role="search">
                     <div class="search-input-wrapper">
-                        <input type="search" class="input-search" placeholder="Nome ou número do Pokémon" aria-label="Nome ou número do Pokémon"
+                        <input type="search" class="input-search" data-i18n-placeholder="searchPlaceholder" data-i18n-label="searchPlaceholder" placeholder="Nome ou número do Pokémon" aria-label="Nome ou número do Pokémon"
                                autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"
                                role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="autocomplete-list">
-                        <button type="submit" class="btn-search" aria-label="Buscar Pokémon">🔍</button>
-                        <ul id="autocomplete-list" class="autocomplete-list hidden" role="listbox" aria-label="Sugestões"></ul>
+                        <button type="submit" class="btn-search" data-i18n-label="searchButton" aria-label="Buscar Pokémon">🔍</button>
+                        <ul id="autocomplete-list" class="autocomplete-list hidden" role="listbox" data-i18n-label="suggestions" aria-label="Sugestões"></ul>
                     </div>
                 </form>
 
                 <div class="header-options">
                     <label class="field">
-                        <span>Geração</span>
+                        <span data-i18n="generation">Geração</span>
                         <select id="generation-select" class="input-select" autocomplete="off">
                             <option value="1">I · Kanto</option>
                             <option value="2">II · Johto</option>
@@ -61,14 +61,14 @@
                         </select>
                     </label>
                     <label class="field">
-                        <span>Sprite</span>
+                        <span data-i18n="sprite">Sprite</span>
                         <select id="sprite-select" class="input-select" autocomplete="off">
-                            <option value="classic">2D clássico</option>
-                            <option value="3d">3D animado</option>
+                            <option value="classic" data-i18n="sprite2d">2D clássico</option>
+                            <option value="3d" data-i18n="sprite3d">3D animado</option>
                         </select>
                     </label>
                     <label class="field">
-                        <span>Descrição em</span>
+                        <span data-i18n="language">Idioma</span>
                         <select id="lang-select" class="input-select" autocomplete="off">
                             <option value="pt">Português</option>
                             <option value="es">Español</option>
@@ -88,11 +88,11 @@
                 </div>
 
                 <div class="pokemon-stage">
-                    <button type="button" class="btn-nav btn-prev" aria-label="Pokémon anterior" title="Anterior (←)">❮</button>
+                    <button type="button" class="btn-nav btn-prev" data-i18n-label="previous" data-i18n-title="previous" aria-label="Pokémon anterior">❮</button>
                     <div class="pokemon-image-container">
                         <img src="./images/miss.png" alt="" class="pokemon-image" crossorigin="anonymous">
                     </div>
-                    <button type="button" class="btn-nav btn-next" aria-label="Próximo Pokémon" title="Próximo (→)">❯</button>
+                    <button type="button" class="btn-nav btn-next" data-i18n-label="next" data-i18n-title="next" aria-label="Próximo Pokémon">❯</button>
                 </div>
 
                 <div class="pokemon-types">
@@ -101,11 +101,11 @@
                 </div>
 
                 <div class="image-controls">
-                    <button type="button" id="btn-fav" class="btn-icon" aria-label="Favorito" aria-pressed="false" title="Adicionar aos favoritos">🤍</button>
-                    <button type="button" id="btn-shiny" class="btn-icon" aria-label="Versão shiny" aria-pressed="false" title="Versão shiny">✨</button>
-                    <button type="button" id="btn-cry" class="btn-icon" aria-label="Ouvir o som do Pokémon" title="Ouvir o som do Pokémon">🎵</button>
-                    <button type="button" id="btn-voice" class="btn-icon" aria-label="Ler a descrição em voz alta" title="Ler a descrição em voz alta">🔊</button>
-                    <button type="button" class="btn-icon btn-random" aria-label="Pokémon aleatório" title="Pokémon aleatório">🎲</button>
+                    <button type="button" id="btn-fav" class="btn-icon" data-i18n-label="favorite" aria-label="Favorito" aria-pressed="false" title="Adicionar aos favoritos">🤍</button>
+                    <button type="button" id="btn-shiny" class="btn-icon" data-i18n-label="shiny" data-i18n-title="shiny" aria-label="Versão shiny" aria-pressed="false" title="Versão shiny">✨</button>
+                    <button type="button" id="btn-cry" class="btn-icon" data-i18n-label="cry" data-i18n-title="cry" aria-label="Ouvir o som do Pokémon" title="Ouvir o som do Pokémon">🎵</button>
+                    <button type="button" id="btn-voice" class="btn-icon" data-i18n-label="voice" data-i18n-title="voice" aria-label="Ler a descrição em voz alta" title="Ler a descrição em voz alta">🔊</button>
+                    <button type="button" class="btn-icon btn-random" data-i18n-label="random" data-i18n-title="random" aria-label="Pokémon aleatório" title="Pokémon aleatório">🎲</button>
                 </div>
             </div>
 
@@ -113,17 +113,17 @@
                 <p class="pokemon-description">Carregando dados…</p>
 
                 <dl class="pokemon-info">
-                    <div><dt>Altura</dt><dd class="pokemon-height">—</dd></div>
-                    <div><dt>Peso</dt><dd class="pokemon-weight">—</dd></div>
-                    <div><dt>Habilidade</dt><dd class="pokemon-ability">—</dd></div>
+                    <div><dt data-i18n="height">Altura</dt><dd class="pokemon-height">—</dd></div>
+                    <div><dt data-i18n="weight">Peso</dt><dd class="pokemon-weight">—</dd></div>
+                    <div><dt data-i18n="ability">Habilidade</dt><dd class="pokemon-ability">—</dd></div>
                 </dl>
 
                 <div class="tabs-container">
-                    <div class="tabs-header" role="tablist" aria-label="Detalhes do Pokémon">
-                        <button type="button" class="tab-btn active" id="tab-btn-stats" data-target="tab-stats" role="tab" aria-selected="true" aria-controls="tab-stats">Status</button>
-                        <button type="button" class="tab-btn" id="tab-btn-matchups" data-target="tab-matchups" role="tab" aria-selected="false" aria-controls="tab-matchups" tabindex="-1">Fraquezas</button>
-                        <button type="button" class="tab-btn" id="tab-btn-evolution" data-target="tab-evolution" role="tab" aria-selected="false" aria-controls="tab-evolution" tabindex="-1">Evoluções</button>
-                        <button type="button" class="tab-btn" id="tab-btn-moves" data-target="tab-moves" role="tab" aria-selected="false" aria-controls="tab-moves" tabindex="-1">Golpes</button>
+                    <div class="tabs-header" role="tablist" data-i18n-label="details" aria-label="Detalhes do Pokémon">
+                        <button type="button" class="tab-btn active" id="tab-btn-stats" data-target="tab-stats" role="tab" aria-selected="true" aria-controls="tab-stats" data-i18n="tabStats">Status</button>
+                        <button type="button" class="tab-btn" id="tab-btn-matchups" data-target="tab-matchups" role="tab" aria-selected="false" aria-controls="tab-matchups" tabindex="-1" data-i18n="tabMatchups">Fraquezas</button>
+                        <button type="button" class="tab-btn" id="tab-btn-evolution" data-target="tab-evolution" role="tab" aria-selected="false" aria-controls="tab-evolution" tabindex="-1" data-i18n="tabEvolution">Evoluções</button>
+                        <button type="button" class="tab-btn" id="tab-btn-moves" data-target="tab-moves" role="tab" aria-selected="false" aria-controls="tab-moves" tabindex="-1" data-i18n="tabMoves">Golpes</button>
                     </div>
                     <!-- Conteúdo das abas preenchido por js/ui.js -->
                     <div id="tab-stats" class="tab-content active" role="tabpanel" aria-labelledby="tab-btn-stats">
@@ -146,10 +146,10 @@
     <dialog id="grid-modal" class="grid-modal" aria-labelledby="grid-title" closedby="any">
         <div class="grid-modal-header">
             <h2 id="grid-title">Galeria</h2>
-            <button type="button" id="btn-close-grid" class="btn-icon" aria-label="Fechar galeria">✕</button>
+            <button type="button" id="btn-close-grid" class="btn-icon" data-i18n-label="closeGallery" aria-label="Fechar galeria">✕</button>
             <div class="grid-tools">
-                <input type="search" id="grid-filter" class="input-search" placeholder="Filtrar por nome ou número" aria-label="Filtrar a galeria" autocomplete="off">
-                <label class="grid-favorites"><input type="checkbox" id="grid-favorites" autocomplete="off"> Só favoritos</label>
+                <input type="search" id="grid-filter" class="input-search" data-i18n-placeholder="filterPlaceholder" data-i18n-label="filterLabel" placeholder="Filtrar por nome ou número" aria-label="Filtrar a galeria" autocomplete="off">
+                <label class="grid-favorites"><input type="checkbox" id="grid-favorites" autocomplete="off"> <span data-i18n="onlyFavorites">Só favoritos</span></label>
             </div>
         </div>
         <div class="grid-container" id="grid-container"></div>

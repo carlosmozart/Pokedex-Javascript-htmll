@@ -16,14 +16,6 @@ export const MAX_POKEMON = 1025;
 // Último Pokémon com arquivo próprio em data/ (Meltan e Melmetal vêm da PokéAPI).
 export const MAX_LOCAL_POKEMON = 807;
 
-export const typeTranslations = {
-    normal: "Normal", fire: "Fogo", water: "Água", electric: "Elétrico",
-    grass: "Grama", ice: "Gelo", fighting: "Lutador", poison: "Venenoso",
-    ground: "Terrestre", flying: "Voador", psychic: "Psíquico", bug: "Inseto",
-    rock: "Pedra", ghost: "Fantasma", dragon: "Dragão", dark: "Sombrio",
-    steel: "Metal", fairy: "Fada"
-};
-
 // Dano recebido por cada tipo defensor (tabela atual, geração VI em diante).
 // Fica local para que a aba de fraquezas funcione sem internet.
 export const typeDefenses = {
@@ -45,11 +37,4 @@ export const typeDefenses = {
     dark: { weak: ['fighting', 'bug', 'fairy'], resist: ['ghost', 'dark'], immune: ['psychic'] },
     steel: { weak: ['fire', 'fighting', 'ground'], resist: ['normal', 'grass', 'ice', 'flying', 'psychic', 'bug', 'rock', 'dragon', 'steel', 'fairy'], immune: ['poison'] },
     fairy: { weak: ['poison', 'steel'], resist: ['fighting', 'bug', 'dark'], immune: ['dragon'] }
-};
-
-export const itemTranslations = {
-    'water-stone': 'Pedra da Água', 'fire-stone': 'Pedra do Fogo', 'thunder-stone': 'Pedra do Trovão',
-    'leaf-stone': 'Pedra da Folha', 'moon-stone': 'Pedra da Lua', 'sun-stone': 'Pedra do Sol',
-    'shiny-stone': 'Pedra do Brilho', 'dusk-stone': 'Pedra do Crepúsculo',
-    'dawn-stone': 'Pedra da Alvorada', 'ice-stone': 'Pedra do Gelo'
 };

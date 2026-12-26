@@ -1,12 +1,14 @@
 import { state, saveAutoCry, saveLang, saveSpriteMode, saveTheme, toggleFavorite } from './state.js';
 import { generationsConfig, MAX_POKEMON } from './config.js';
+import { getLocale, t } from './i18n.js';
 import { allPokemonNames, namesReady, nameOf, remoteNamesReady } from './api.js';
 import {
     debounce, defaultSprite, findPokemon, formatNumber, formatPokemonName, normalizeQuery,
     playCry, resolveQuery, stopCry
 } from './utils.js';
 import {
-    dom, renderPokemon, showToast, updateFavButton, updateSoundButton, updateSprite, updateThemeButton
+    dom, renderPokemon, showToast, updateFavButton, updateInterfaceLanguage, updateSoundButton, updateSprite,
+    updateThemeButton
 } from './ui.js';
 
 /* ---------- Preferências ---------- */
@@ -16,6 +18,8 @@ dom.spriteSelect.value = state.spriteMode;
 
 dom.langSelect.addEventListener('change', () => {
     saveLang(dom.langSelect.value);
+    window.speechSynthesis?.cancel();
+    updateInterfaceLanguage();
     renderPokemon(state.searchPokemon);
 });
 
@@ -41,14 +45,14 @@ dom.soundToggle.addEventListener('click', () => {
     saveAutoCry(!state.autoCry);
     if (!state.autoCry) stopCry();
     updateSoundButton();
-    showToast(state.autoCry ? 'Som automático ligado' : 'Som automático desligado');
+    showToast(t(state.autoCry ? 'soundOn' : 'soundOff'));
 });
 
 /* ---------- Ações do Pokémon ---------- */
 
 dom.btnCry.addEventListener('click', async () => {
     if (!state.currentPokemonData) return;
-    if (!await playCry(state.currentPokemonData)) showToast('Som indisponível para este Pokémon.');
+    if (!await playCry(state.currentPokemonData)) showToast(t('noCry'));
 });
 
 dom.btnShiny.addEventListener('click', () => {
@@ -71,7 +75,7 @@ dom.btnShiny.addEventListener('click', () => {
 dom.btnVoice.addEventListener('click', () => {
     if (!state.currentPokemonData) return;
     if (!('speechSynthesis' in window)) {
-        showToast('Seu navegador não oferece leitura por voz.');
+        showToast(t('noVoice'));
         return;
     }
     // Um segundo clique interrompe a leitura.
@@ -82,7 +86,7 @@ dom.btnVoice.addEventListener('click', () => {
     const utterance = new SpeechSynthesisUtterance(
         `${dom.pokemonName.textContent}. ${dom.pokemonCategory.textContent}. ${dom.pokemonDesc.textContent}`
     );
-    utterance.lang = { pt: 'pt-BR', es: 'es-ES', en: 'en-US' }[state.currentLang];
+    utterance.lang = getLocale();
     utterance.rate = 1.05;
     utterance.pitch = 0.95;
     window.speechSynthesis.speak(utterance);
@@ -231,7 +235,7 @@ dom.form.addEventListener('submit', async (event) => {
     } else {
         closeSuggestions();
         dom.input.select();
-        showToast(`Nenhum Pokémon encontrado para “${text}”. Use o nome ou um número de 1 a ${MAX_POKEMON}.`);
+        showToast(t('notFound', { text, max: MAX_POKEMON }));
     }
 });
 
@@ -277,15 +281,15 @@ const renderGrid = () => {
     const query = normalizeQuery(dom.gridFilter.value);
     const visible = ids.filter(id => (nameOf(id) || '').includes(query) || String(id) === query);
 
-    dom.gridTitle.textContent = onlyFavorites ? 'Favoritos' : `Galeria · ${region}`;
+    dom.gridTitle.textContent = onlyFavorites ? t('favorites') : `${t('gallery')} · ${region}`;
     if (visible.length) {
         dom.gridContainer.replaceChildren(...visible.map(createGridCard));
     } else {
         const empty = document.createElement('p');
         empty.className = 'empty';
         empty.textContent = onlyFavorites && !ids.length
-            ? 'Você ainda não tem favoritos. Toque no 🤍 de um Pokémon para guardá-lo aqui.'
-            : 'Nenhum Pokémon encontrado com esse filtro.';
+            ? t('noFavorites')
+            : t('noFilterResults');
         dom.gridContainer.replaceChildren(empty);
     }
     dom.gridContainer.scrollTop = 0;
@@ -363,8 +367,7 @@ window.addEventListener('hashchange', () => {
     if (id && id !== state.searchPokemon) renderPokemon(id);
 });
 
-updateThemeButton();
-updateSoundButton();
+updateInterfaceLanguage();
 // O navegador bloqueia áudio antes do primeiro clique, então a abertura é silenciosa.
 renderPokemon(idFromHash() || state.searchPokemon, { sound: false });
 

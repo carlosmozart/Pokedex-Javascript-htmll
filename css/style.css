@@ -91,6 +91,7 @@ button { touch-action: manipulation; }
     margin: 0 auto;
     padding: 20px;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 20px;
 }
 
@@ -98,6 +99,7 @@ button { touch-action: manipulation; }
 
 .app-header {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
     position: relative;
     z-index: 2; /* As sugestões abrem por cima do cartão */
@@ -106,6 +108,7 @@ button { touch-action: manipulation; }
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
     gap: 10px;
 }
 .header-actions { display: flex; gap: 8px; }
@@ -490,6 +493,15 @@ button { touch-action: manipulation; }
 @media (max-width: 480px) {
     .grid-container { gap: 8px; padding: 10px; }
     .grid-tools { flex-wrap: wrap; gap: 4px 14px; }
+}
+
+/* Celulares estreitos: o cabeçalho precisa caber em uma linha */
+@media (max-width: 400px) {
+    .app-container { padding: 12px; }
+    .pokemon-card { padding: 16px; }
+    .header-actions { gap: 6px; }
+    .btn-text { padding: 0 10px; }
+    .btn-text > [aria-hidden] { display: none; }
 }
 
 /* ---------- Telas maiores: identidade à esquerda, detalhes à direita ---------- */

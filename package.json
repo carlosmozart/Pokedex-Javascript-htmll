@@ -4,6 +4,6 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "check": "node --check js/theme.js && node --check js/config.js && node --check js/state.js && node --check js/main.js && node --check js/api.js && node --check js/ui.js && node --check js/utils.js && node --check sw.js"
+    "check": "node --check js/theme.js && node --check js/config.js && node --check js/state.js && node --check js/i18n.js && node --check js/main.js && node --check js/api.js && node --check js/ui.js && node --check js/utils.js && node --check sw.js"
   }
 }
