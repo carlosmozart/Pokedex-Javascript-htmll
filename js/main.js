@@ -7,8 +7,8 @@ import {
     playCry, resolveQuery, stopCry
 } from './utils.js';
 import {
-    dom, renderPokemon, showToast, updateFavButton, updateInterfaceLanguage, updateSoundButton, updateSprite,
-    updateThemeButton
+    dom, renderPokemon, showDetails, showToast, updateFavButton, updateInterfaceLanguage, updateSoundButton,
+    updateSprite, updateThemeButton
 } from './ui.js';
 
 /* ---------- Preferências ---------- */
@@ -316,15 +316,23 @@ dom.gridContainer.addEventListener('click', (event) => {
     renderPokemon(card.dataset.id);
 });
 
+/* ---------- Detalhes de golpes e habilidades ---------- */
+
+dom.card.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-detail]');
+    if (button) showDetails(button.dataset.detail, button.dataset.name);
+});
+dom.btnCloseDetail.addEventListener('click', () => dom.detailModal.close());
+
 // Navegadores sem suporte a closedby="any" (Safari): fecha ao clicar fora.
 if (!('closedBy' in HTMLDialogElement.prototype)) {
-    dom.gridModal.addEventListener('click', (event) => {
-        if (event.target !== dom.gridModal) return;
-        const rect = dom.gridModal.getBoundingClientRect();
+    [dom.gridModal, dom.detailModal].forEach(dialog => dialog.addEventListener('click', (event) => {
+        if (event.target !== dialog) return;
+        const rect = dialog.getBoundingClientRect();
         const inside = event.clientX >= rect.left && event.clientX <= rect.right &&
             event.clientY >= rect.top && event.clientY <= rect.bottom;
-        if (!inside) dom.gridModal.close();
-    });
+        if (!inside) dialog.close();
+    }));
 }
 
 /* ---------- Teclado e toque ---------- */
@@ -369,7 +377,8 @@ window.addEventListener('hashchange', () => {
 
 updateInterfaceLanguage();
 // O navegador bloqueia áudio antes do primeiro clique, então a abertura é silenciosa.
-renderPokemon(idFromHash() || state.searchPokemon, { sound: false });
+state.searchPokemon = idFromHash() || state.searchPokemon;
+renderPokemon(state.searchPokemon, { sound: false });
 
 // Inclinação 3D: só com mouse, em telas maiores e sem redução de movimento.
 const tiltQuery = window.matchMedia(

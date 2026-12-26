@@ -1,6 +1,5 @@
 const CACHE_NAME = 'pokedex-cache-v3';
 const APP_SHELL = [
-    './',
     './index.html',
     './css/style.css',
     './js/theme.js',
@@ -44,12 +43,16 @@ const listOfflineData = manifest => Object.values(manifest.geracoes || {})
     // O app só usa estes JSON; mapas, guias e ginásios ficam de fora.
     .filter(url => /\/(pokemon\/\d+|i18n\/(pt|en))\.json$/.test(url));
 
+// Golpes e habilidades não constam do manifesto offline.
+const DETAIL_FILES = [3, 4, 5, 6, 7]
+    .flatMap(gen => [`./data/gen${gen}/moves.json`, `./data/gen${gen}/abilities.json`]);
+
 const cacheOfflineData = async () => {
     const cache = await caches.open(CACHE_NAME);
     const response = await fetch('./data/shared/offline-manifest.json');
     if (!response.ok) return;
     const saved = new Set((await cache.keys()).map(request => request.url));
-    const pending = listOfflineData(await response.json())
+    const pending = [...DETAIL_FILES, ...listOfflineData(await response.json())]
         .filter(url => !saved.has(new URL(url, self.location).href));
 
     // Em lotes pequenos; se a conexão cair, a próxima visita continua daqui.
@@ -79,13 +82,16 @@ const cacheFirst = async request =>
     (await caches.match(request)) || save(request, await fetch(request));
 
 // Garante que HTML, CSS e JS novos cheguem ao usuário sem trocar CACHE_NAME.
+// O app tem uma página só, então todos os endereços dela usam a mesma entrada do cache.
+// Guardar uma cópia por endereço (./, ./index.html, ./?x=1) deixaria HTML velho
+// ser aberto offline junto com JS novo.
 const networkFirst = async request => {
+    const isAppPage = request.mode === 'navigate' && /\/(index\.html)?$/.test(new URL(request.url).pathname);
+    const key = isAppPage ? './index.html' : request;
     try {
-        return save(request, await fetch(request));
+        return save(key, await fetch(request));
     } catch (error) {
-        const cached = await caches.match(request, { ignoreSearch: true }) ||
-            (request.mode === 'navigate' && await caches.match('./index.html'));
-        return cached || Response.error();
+        return (await caches.match(key)) || Response.error();
     }
 };
 

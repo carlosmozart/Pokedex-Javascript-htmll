@@ -5,7 +5,9 @@ import {
     defaultSprite, formatNumber, formatPokemonName, generationOf, getSpriteCandidates,
     getTypeMultipliers, humanize, localEvolutionLinks, parseEvolutionLinks, playCry, setSprite, stopCry
 } from './utils.js';
-import { fetchJson, fetchPokemonData, fetchPokemonText, LATEST_VERSION, nameOf, namesReady } from './api.js';
+import {
+    fetchDetails, fetchJson, fetchPokemonData, fetchPokemonText, LATEST_VERSION, nameOf, namesReady
+} from './api.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -46,6 +48,11 @@ export const dom = {
     gridContainer: $('#grid-container'),
     gridFilter: $('#grid-filter'),
     gridFavorites: $('#grid-favorites'),
+
+    detailModal: $('#detail-modal'),
+    detailTitle: $('#detail-title'),
+    detailBody: $('#detail-body'),
+    btnCloseDetail: $('#btn-close-detail'),
 
     toast: $('#toast'),
 
@@ -228,6 +235,9 @@ const renderEvolutions = async (data, evolutionUrl, requestId) => {
         </div>`).join('') : `<p class="empty">${t('noEvolution')}</p>`;
 };
 
+const moveButton = (name) => `
+    <button type="button" class="move-button" data-detail="move" data-name="${escapeHtml(name)}">${escapeHtml(humanize(name))}</button>`;
+
 const moveMethods = ['machine', 'tutor', 'egg'];
 
 const renderMoves = (movesByVersion) => {
@@ -245,20 +255,53 @@ const renderMoves = (movesByVersion) => {
         .filter(([, list]) => list.length);
 
     dom.movesContainer.innerHTML = `
-        <p class="moves-version">${version === LATEST_VERSION ? t('latestVersion') : escapeHtml(humanize(version))}</p>
+        <p class="moves-version">${version === LATEST_VERSION ? t('latestVersion') : escapeHtml(humanize(version))} · ${t('seeDetails')}</p>
         <div class="moves-scroll" tabindex="0" role="region" aria-label="${t('moveList')}">
             ${levelUp.length ? `
                 <table class="moves-table">
                     <caption class="section-title">${t('byLevel')}</caption>
                     <thead><tr><th scope="col">${t('level')}</th><th scope="col">${t('move')}</th></tr></thead>
                     <tbody>${levelUp.map(m => `
-                        <tr><td>${m.l > 0 ? escapeHtml(m.l) : t('onEvolution')}</td><td>${escapeHtml(humanize(m.n))}</td></tr>`).join('')}
+                        <tr><td>${m.l > 0 ? escapeHtml(m.l) : t('onEvolution')}</td><td>${moveButton(m.n)}</td></tr>`).join('')}
                     </tbody>
                 </table>` : ''}
             ${others.map(([title, list]) => `
                 <h3 class="section-title">${title}</h3>
-                <ul class="moves-list" role="list">${list.map(m => `<li>${escapeHtml(humanize(m.n))}</li>`).join('')}</ul>`).join('')}
+                <ul class="moves-list" role="list">${list.map(m => `<li>${moveButton(m.n)}</li>`).join('')}</ul>`).join('')}
         </div>`;
+};
+
+let detailRequestId = 0;
+
+export const showDetails = async (kind, name) => {
+    const requestId = ++detailRequestId;
+    dom.detailTitle.textContent = humanize(name);
+    dom.detailBody.innerHTML = '<div class="spinner"></div>';
+    dom.detailModal.showModal();
+
+    const details = await fetchDetails(kind, name, state.currentPokemonData?.gen);
+    if (requestId !== detailRequestId) return;
+    if (!details) {
+        dom.detailBody.innerHTML = `<p class="empty">${t('detailError')}</p>`;
+        return;
+    }
+
+    const numbers = [
+        ['power', details.power || '—'],
+        ['accuracy', details.accuracy ? `${details.accuracy}%` : '—'],
+        ['pp', details.pp || '—']
+    ];
+    dom.detailBody.innerHTML = `
+        ${kind === 'move' ? `
+            <div class="detail-tags">
+                <span class="pokemon-type-badge badge-${escapeHtml(details.type)}">${escapeHtml(typeName(details.type))}</span>
+                <span class="detail-class">${details.damageClass ? t(details.damageClass) : ''}</span>
+            </div>` : ''}
+        <p>${escapeHtml(details.description || t('noDescription'))}</p>
+        ${kind === 'move' ? `
+            <dl class="pokemon-info">
+                ${numbers.map(([key, value]) => `<div><dt>${t(key)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}
+            </dl>` : ''}`;
 };
 
 /* ---------- Cartão principal ---------- */
@@ -284,6 +327,8 @@ const updateInfo = (data, text) => {
     dom.pokemonHeight.textContent = `${measure(data.height)} m`;
     dom.pokemonWeight.textContent = `${measure(data.weight)} kg`;
     const ability = data.abilities.find(a => !a.is_hidden) || data.abilities[0];
+    dom.pokemonAbility.disabled = !ability;
+    dom.pokemonAbility.dataset.name = ability?.ability.name || '';
     dom.pokemonAbility.textContent = ability ? humanize(ability.ability.name) : '—';
     document.title = `${dom.pokemonName.textContent} ${dom.pokemonNumber.textContent} · Pokédex`;
 };

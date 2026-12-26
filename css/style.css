@@ -373,12 +373,34 @@ button { touch-action: manipulation; }
 .moves-version { margin-bottom: 10px; font-size: 0.85rem; color: var(--text-muted); }
 .moves-scroll { max-height: 320px; overflow-y: auto; padding-right: 8px; }
 .moves-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-.moves-table th, .moves-table td { padding: 7px 4px; text-align: left; }
+.moves-table th, .moves-table td { padding: 4px; text-align: left; }
 .moves-table th { font-size: 0.85rem; color: var(--text-muted); }
 .moves-table tr { border-bottom: 1px solid var(--surface-soft); }
 .moves-table :is(th, td):first-child { width: 90px; }
 .moves-list { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
-.moves-list li { padding: 4px 10px; border-radius: 8px; background: var(--surface-soft); font-size: 0.9rem; }
+.move-button {
+    min-height: 36px;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--surface-soft);
+    text-align: left;
+}
+.moves-list .move-button { font-size: 0.9rem; }
+.moves-table .move-button { width: 100%; background: none; }
+.moves-table th:last-child { padding-left: 14px; }
+.moves-table .move-button::after { content: '›'; float: right; color: var(--text-muted); }
+.move-button:hover { background: var(--border); }
+.moves-scroll .move-button:focus-visible { outline-offset: -3px; }
+.pokemon-ability {
+    min-height: 24px;
+    background: none;
+    border: 0;
+    font-weight: 700;
+    text-decoration: underline dotted;
+    text-underline-offset: 4px;
+}
+.pokemon-ability:disabled { text-decoration: none; }
 
 .spinner {
     width: 40px;
@@ -443,6 +465,25 @@ button { touch-action: manipulation; }
 .grid-card img { object-fit: contain; }
 .grid-card-id { font-size: 0.8rem; font-weight: 700; color: var(--text-muted); }
 .grid-card-name { font-size: 0.85rem; font-weight: 700; overflow-wrap: anywhere; }
+
+/* ---------- Detalhes de golpes e habilidades ---------- */
+
+.detail-modal {
+    width: min(420px, calc(100vw - 24px));
+    max-height: 85vh;
+    margin: auto;
+    padding: 18px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--surface-solid);
+    color: var(--text-color);
+}
+.detail-modal::backdrop { background: rgba(0, 0, 0, 0.6); }
+.detail-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+.detail-header h2 { font-size: 1.4rem; overflow-wrap: anywhere; }
+.detail-body { display: grid; gap: 16px; min-height: 90px; line-height: 1.5; }
+.detail-tags { display: flex; align-items: center; gap: 12px; }
+.detail-class { font-weight: 700; color: var(--text-muted); }
 
 /* ---------- Efeitos e avisos ---------- */
 

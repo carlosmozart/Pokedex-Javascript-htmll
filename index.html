@@ -115,7 +115,7 @@
                 <dl class="pokemon-info">
                     <div><dt data-i18n="height">Altura</dt><dd class="pokemon-height">—</dd></div>
                     <div><dt data-i18n="weight">Peso</dt><dd class="pokemon-weight">—</dd></div>
-                    <div><dt data-i18n="ability">Habilidade</dt><dd class="pokemon-ability">—</dd></div>
+                    <div><dt data-i18n="ability">Habilidade</dt><dd><button type="button" class="pokemon-ability" data-detail="ability" disabled>—</button></dd></div>
                 </dl>
 
                 <div class="tabs-container">
@@ -153,6 +153,14 @@
             </div>
         </div>
         <div class="grid-container" id="grid-container"></div>
+    </dialog>
+
+    <dialog id="detail-modal" class="detail-modal" aria-labelledby="detail-title" closedby="any">
+        <div class="detail-header">
+            <h2 id="detail-title"></h2>
+            <button type="button" id="btn-close-detail" class="btn-icon" data-i18n-label="close" aria-label="Fechar">✕</button>
+        </div>
+        <div id="detail-body" class="detail-body" aria-live="polite"></div>
     </dialog>
 
     <div id="toast" class="toast hidden" role="status"></div>

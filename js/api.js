@@ -117,6 +117,48 @@ export const fetchPokemonText = async (id) => {
     return textFromApi(id, lang);
 };
 
+const gen7Games = ['ultra-sun-ultra-moon', 'sun-moon', 'omega-ruby-alpha-sapphire', 'x-y'];
+
+// Detalhes de um golpe ('move') ou habilidade ('ability'). gen é a geração local
+// do Pokémon aberto; fica vazia nas gerações 8 e 9, que vêm da PokéAPI.
+export const fetchDetails = async (kind, name, gen) => {
+    const lang = state.currentLang;
+    const file = kind === 'move' ? 'moves' : 'abilities';
+    const [localData, portuguese] = await Promise.all([
+        gen ? fetchJson(`./data/gen${gen}/${file}.json`) : null,
+        lang === 'pt' ? fetchJson(`./data/gen${gen || 7}/i18n/pt.json`) : null
+    ]);
+    const local = localData?.[name];
+    const translated = portuguese?.[file]?.[name];
+
+    if (local && lang !== 'es') {
+        return {
+            type: local.tipo, damageClass: local.classe,
+            power: local.poder, accuracy: local.precisao, pp: local.pp,
+            description: translated || local.desc
+        };
+    }
+
+    const remote = await fetchJson(`${API}/${kind}/${name}`);
+    if (!remote && !local) return null;
+    // Do mais novo para o mais antigo. Nas gerações locais, os jogos até a sétima
+    // vêm antes: os recentes às vezes só dizem que o golpe não pode mais ser usado.
+    const newestFirst = [...(remote?.flavor_text_entries || [])].reverse();
+    const isOlderGame = (entry) => gen7Games.includes(entry.version_group?.name);
+    const entries = gen
+        ? [...newestFirst.filter(isOlderGame), ...newestFirst.filter(entry => !isOlderGame(entry))]
+        : newestFirst;
+    const text = pickByLang(entries, apiLanguages[lang] || apiLanguages.en)?.flavor_text;
+    return {
+        type: local?.tipo ?? remote?.type?.name,
+        damageClass: local?.classe ?? remote?.damage_class?.name,
+        power: local ? local.poder : remote.power,
+        accuracy: local ? local.precisao : remote.accuracy,
+        pp: local ? local.pp : remote.pp,
+        description: translated || text?.replace(/\s+/g, ' ') || local?.desc
+    };
+};
+
 export let remoteNamesReady = Promise.resolve();
 
 const loadAllPokemon = async () => {

@@ -95,7 +95,16 @@ export const messages = {
         atkEqual: 'Ataque = Defesa',
         day: 'de dia',
         night: 'à noite',
-        dusk: 'ao entardecer'
+        dusk: 'ao entardecer',
+        seeDetails: 'Toque em um golpe para ver os detalhes.',
+        close: 'Fechar',
+        power: 'Poder',
+        accuracy: 'Precisão',
+        pp: 'PP',
+        physical: 'Físico',
+        special: 'Especial',
+        status: 'Status',
+        detailError: 'Não foi possível carregar os detalhes. Verifique sua conexão.'
     },
     es: {
         gallery: 'Galería',
@@ -189,7 +198,16 @@ export const messages = {
         atkEqual: 'Ataque = Defensa',
         day: 'de día',
         night: 'de noche',
-        dusk: 'al atardecer'
+        dusk: 'al atardecer',
+        seeDetails: 'Toca un ataque para ver los detalles.',
+        close: 'Cerrar',
+        power: 'Potencia',
+        accuracy: 'Precisión',
+        pp: 'PP',
+        physical: 'Físico',
+        special: 'Especial',
+        status: 'Estado',
+        detailError: 'No se pudieron cargar los detalles. Comprueba tu conexión.'
     },
     en: {
         gallery: 'Gallery',
@@ -283,7 +301,16 @@ export const messages = {
         atkEqual: 'Attack = Defense',
         day: 'during the day',
         night: 'at night',
-        dusk: 'at dusk'
+        dusk: 'at dusk',
+        seeDetails: 'Tap a move to see its details.',
+        close: 'Close',
+        power: 'Power',
+        accuracy: 'Accuracy',
+        pp: 'PP',
+        physical: 'Physical',
+        special: 'Special',
+        status: 'Status',
+        detailError: 'Could not load the details. Check your connection.'
     }
 };
 
