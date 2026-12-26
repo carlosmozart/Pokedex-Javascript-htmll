@@ -23,7 +23,7 @@ export const dom = {
     pokemonCategory: $('.pokemon-category'),
     pokemonHeight: $('.pokemon-height'),
     pokemonWeight: $('.pokemon-weight'),
-    pokemonAbility: $('.pokemon-ability'),
+    pokemonAbilities: $('.pokemon-abilities dd'),
 
     form: $('.search-form'),
     btnPrev: $('.btn-prev'),
@@ -416,10 +416,13 @@ const updateInfo = (data, text) => {
     const measure = (value) => (value / 10).toLocaleString(getLocale(), { minimumFractionDigits: 1 });
     dom.pokemonHeight.textContent = `${measure(data.height)} m`;
     dom.pokemonWeight.textContent = `${measure(data.weight)} kg`;
-    const ability = data.abilities.find(a => !a.is_hidden) || data.abilities[0];
-    dom.pokemonAbility.disabled = !ability;
-    dom.pokemonAbility.dataset.name = ability?.ability.name || '';
-    dom.pokemonAbility.textContent = ability ? humanize(ability.ability.name) : '—';
+    // As comuns primeiro; a oculta, que só existe da geração 5 em diante, por último.
+    const abilities = [...data.abilities].sort((a, b) => a.is_hidden - b.is_hidden);
+    dom.pokemonAbilities.innerHTML = abilities.map(({ ability, is_hidden: hidden }) => `
+        <span>
+            <button type="button" class="pokemon-ability" data-detail="ability" data-name="${escapeHtml(ability.name)}">${escapeHtml(humanize(ability.name))}</button>
+            ${hidden ? `<small>(${t('hiddenAbility')})</small>` : ''}
+        </span>`).join('') || '—';
     document.title = `${dom.pokemonName.textContent} ${dom.pokemonNumber.textContent} · Pokédex`;
 };
 

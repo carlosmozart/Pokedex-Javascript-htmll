@@ -277,7 +277,7 @@ button { touch-action: manipulation; }
 
 .pokemon-info {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 8px;
     padding: 12px 8px;
     border-radius: 10px;
@@ -389,14 +389,16 @@ button { touch-action: manipulation; }
 .move-button:hover { background: var(--border); }
 .moves-scroll .move-button:focus-visible { outline-offset: -3px; }
 .pokemon-ability {
-    min-height: 24px;
+    min-height: 36px;
     background: none;
     border: 0;
     font-weight: 700;
     text-decoration: underline dotted;
     text-underline-offset: 4px;
 }
-.pokemon-ability:disabled { text-decoration: none; }
+.pokemon-abilities { grid-column: 1 / -1; }
+.pokemon-abilities dd { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; }
+.pokemon-abilities small { font-weight: 600; color: var(--text-muted); }
 
 .spinner {
     width: 40px;
