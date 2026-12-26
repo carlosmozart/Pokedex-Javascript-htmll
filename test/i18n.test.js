@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { itemNames, messages, t, typeName, typeNames } from '../js/i18n.js';
+import { itemNames, messages, methodNames, t, typeName, typeNames } from '../js/i18n.js';
 import { describeEvolution } from '../js/utils.js';
 import { state } from '../js/state.js';
 
@@ -19,11 +19,13 @@ test('as três línguas têm as mesmas chaves e os mesmos valores a preencher', 
     }
   }
   assert.deepEqual(keys(itemNames.es), keys(itemNames.pt));
+  assert.deepEqual(keys(methodNames.es), keys(methodNames.pt));
+  assert.deepEqual(keys(methodNames.en), keys(methodNames.pt));
 });
 
 test('toda chave usada no HTML e no JS existe', () => {
   const used = [...read('index.html').matchAll(/data-i18n(?:-\w+)?="(\w+)"/g)].map(m => m[1]);
-  for (const file of ['ui', 'main', 'utils']) {
+  for (const file of ['ui', 'main', 'utils', 'locations']) {
     for (const [, args] of read(`js/${file}.js`).matchAll(/\bt\(([^()]*)/g)) {
       const key = args.match(/^'(\w+)'/);
       if (key) used.push(key[1]);

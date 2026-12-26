@@ -46,6 +46,7 @@ const adaptLocalPokemon = (local, gen) => {
         cries: local.cries || null,
         localEvolutions: local.evolucoes || [],
         movesByVersion: local.golpes || {},
+        locations: local.locais || {},
         gen
     };
 };

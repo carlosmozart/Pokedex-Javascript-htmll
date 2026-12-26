@@ -13,6 +13,7 @@ Uma Pokédex web feita com HTML, CSS e JavaScript usando módulos ES6. O projeto
 - Link direto para cada Pokémon (por exemplo, `#25`).
 - Som automático que pode ser desligado.
 - Estatísticas, fraquezas, evoluções e golpes.
+- Locais de captura por jogo nas gerações 3–7, com método, nível e chance.
 - Descrição, tipo, poder, precisão e PP ao tocar em um golpe, e descrição das habilidades.
 - Interface em português, espanhol e inglês.
 - Tema claro/escuro e layout responsivo.
@@ -27,6 +28,7 @@ O código principal está organizado em módulos:
 - `js/utils.js`: sprites, áudio e utilitários;
 - `js/config.js`: gerações, tipos e tabela de fraquezas;
 - `js/i18n.js`: textos da interface nos três idiomas;
+- `js/locations.js`: organiza os locais de captura;
 - `js/theme.js`: aplica o tema antes de a página aparecer;
 - `js/main.js`: eventos e inicialização;
 - `data/`: base local por geração;

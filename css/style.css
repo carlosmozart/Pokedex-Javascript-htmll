@@ -413,6 +413,14 @@ button { touch-action: manipulation; }
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* ---------- Locais de captura ---------- */
+
+.game-field { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; margin-bottom: 10px; font-weight: 700; }
+.place-list { list-style: none; display: grid; gap: 8px; }
+.place { display: grid; gap: 4px; padding: 10px 12px; border-radius: 10px; background: var(--surface-soft); }
+.encounter { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; font-size: 0.9rem; }
+.encounter-details { color: var(--text-muted); }
+
 /* ---------- Galeria ---------- */
 
 .grid-modal {
@@ -543,6 +551,10 @@ button { touch-action: manipulation; }
     .header-actions { gap: 6px; }
     .btn-text { padding: 0 10px; }
     .btn-text > [aria-hidden] { display: none; }
+    .tab-btn { padding: 0 2px; font-size: 0.82rem; }
+}
+@media (max-width: 340px) {
+    .tab-btn { padding: 0 1px; font-size: 0.74rem; }
 }
 
 /* ---------- Telas maiores: identidade à esquerda, detalhes à direita ---------- */

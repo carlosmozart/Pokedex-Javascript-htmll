@@ -1,6 +1,7 @@
 import { state } from './state.js';
 import { generationsConfig } from './config.js';
 import { getLocale, t, translatePage, typeName } from './i18n.js';
+import { formatGame, groupLocations } from './locations.js';
 import {
     defaultSprite, formatNumber, formatPokemonName, generationOf, getSpriteCandidates,
     getTypeMultipliers, humanize, localEvolutionLinks, parseEvolutionLinks, playCry, setSprite, stopCry
@@ -60,6 +61,7 @@ export const dom = {
     matchupsContainer: $('.matchups-container'),
     evolutionContainer: $('.evolution-container'),
     movesContainer: $('.moves-container'),
+    locationsContainer: $('.locations-container'),
     tabBtns: document.querySelectorAll('.tab-btn'),
     tabContents: document.querySelectorAll('.tab-content')
 };
@@ -271,6 +273,53 @@ const renderMoves = (movesByVersion) => {
         </div>`;
 };
 
+// Lembra o jogo escolhido ao passar de um Pokémon para outro.
+let selectedGame = null;
+const roman = { 3: 'III', 4: 'IV', 5: 'V', 6: 'VI', 7: 'VII' };
+
+const renderPlaces = (places) => `
+    <ul class="place-list" role="list">
+        ${places.map(place => `
+            <li class="place">
+                <strong>${escapeHtml(place.name)}</strong>
+                ${place.encounters.map(encounter => `
+                    <span class="encounter">${escapeHtml(encounter.method)}
+                        <span class="encounter-details">${escapeHtml(encounter.details)}</span>
+                    </span>`).join('')}
+            </li>`).join('')}
+    </ul>`;
+
+const renderLocations = ({ locations, gen }) => {
+    const container = dom.locationsContainer;
+    const groups = groupLocations(locations);
+    if (!groups.length) {
+        container.innerHTML = `<p class="empty">${locations ? t('noLocations', { gen: roman[gen] }) : t('locationsUnavailable')}</p>`;
+        return;
+    }
+
+    const current = groups.find(group => group.games.includes(selectedGame)) || groups[0];
+    container.innerHTML = `
+        <label class="game-field">
+            <span>${t('game')}</span>
+            <select class="input-select" id="game-select" autocomplete="off">
+                ${groups.map(group => `
+                    <option value="${escapeHtml(group.games[0])}" ${group === current ? 'selected' : ''}>
+                        ${escapeHtml(group.games.map(formatGame).join(' / '))}
+                    </option>`).join('')}
+            </select>
+        </label>
+        <p class="moves-version">${t('locationsHint', { gen: roman[gen] })}</p>
+        <div class="moves-scroll" tabindex="0" role="region" aria-label="${t('tabLocations')}"></div>`;
+
+    const list = container.querySelector('.moves-scroll');
+    list.innerHTML = renderPlaces(current.places);
+    container.querySelector('#game-select').addEventListener('change', (event) => {
+        selectedGame = event.target.value;
+        list.innerHTML = renderPlaces(groups.find(group => group.games[0] === selectedGame).places);
+        list.scrollTop = 0;
+    });
+};
+
 let detailRequestId = 0;
 
 export const showDetails = async (kind, name) => {
@@ -381,6 +430,7 @@ export const renderPokemon = async (id, { sound = true } = {}) => {
     renderStats(data.stats, types[0]);
     renderTypeMatchups(types);
     renderMoves(data.movesByVersion);
+    renderLocations(data);
     renderEvolutions(data, text?.evolutionUrl, requestId);
 
     if (isNewPokemon) {
